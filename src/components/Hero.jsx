@@ -38,6 +38,7 @@ export default function Hero({ ready }) {
     const img = el.querySelector('.hero-parallax')
     const ix = gsap.quickTo(img, 'x', { duration: 1.4, ease: 'power3' })
     const move = (e) => {
+      if (e.pointerType !== 'mouse') return // pas d'effet souris au doigt (iPad)
       const r = el.getBoundingClientRect()
       xTo(e.clientX - r.left); yTo(e.clientY - r.top)
       ix((e.clientX / r.width - 0.5) * -30)

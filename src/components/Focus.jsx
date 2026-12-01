@@ -10,18 +10,25 @@ export default function Focus() {
   const root = useRef()
 
   useGSAP(() => {
-    const tl = gsap.timeline({
-      scrollTrigger: { trigger: root.current, start: 'top top', end: '+=180%', pin: true, scrub: 1 },
+    // Paysage : les mots s'écartent à gauche/droite.
+    // Portrait (iPad debout, téléphone) : ils s'écartent en haut/en bas.
+    const mm = gsap.matchMedia()
+    mm.add({ portrait: '(orientation: portrait)', landscape: '(orientation: landscape)' }, (ctx) => {
+      const { portrait } = ctx.conditions
+      const tl = gsap.timeline({
+        scrollTrigger: { trigger: root.current, start: 'top top', end: '+=180%', pin: true, scrub: 1 },
+      })
+      tl.fromTo('.fc-media',
+        { clipPath: portrait ? 'inset(34% 22% 34% 22% round 6px)' : 'inset(30% 37% 30% 37% round 6px)' },
+        { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'power2.inOut', duration: 1 }, 0)
+        .fromTo('.fc-media img', { scale: 1.5, filter: 'blur(22px)' },
+          { scale: 1, filter: 'blur(0px)', ease: 'power2.inOut', duration: 1 }, 0)
+        .to('.fc-l', portrait ? { yPercent: -260, ease: 'power2.in', duration: 0.8 } : { xPercent: -140, ease: 'power2.in', duration: 0.8 }, 0)
+        .to('.fc-r', portrait ? { yPercent: 260, ease: 'power2.in', duration: 0.8 } : { xPercent: 140, ease: 'power2.in', duration: 0.8 }, 0)
+        .fromTo('.fc-needle', { left: '0%' }, { left: '100%', ease: 'power2.inOut', duration: 1 }, 0)
+        .from('.fc-cap > *', { yPercent: 120, opacity: 0, stagger: 0.05, duration: 0.25 }, 0.85)
+        .to({}, { duration: 0.3 })
     })
-    tl.fromTo('.fc-media', { clipPath: 'inset(30% 37% 30% 37% round 6px)' },
-      { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'power2.inOut', duration: 1 }, 0)
-      .fromTo('.fc-media img', { scale: 1.5, filter: 'blur(22px)' },
-        { scale: 1, filter: 'blur(0px)', ease: 'power2.inOut', duration: 1 }, 0)
-      .to('.fc-l', { xPercent: -140, ease: 'power2.in', duration: 0.8 }, 0)
-      .to('.fc-r', { xPercent: 140, ease: 'power2.in', duration: 0.8 }, 0)
-      .fromTo('.fc-needle', { left: '0%' }, { left: '100%', ease: 'power2.inOut', duration: 1 }, 0)
-      .from('.fc-cap > *', { yPercent: 120, opacity: 0, stagger: 0.05, duration: 0.25 }, 0.85)
-      .to({}, { duration: 0.3 })
   }, { scope: root })
 
   return (

@@ -6,6 +6,12 @@ import { useGSAP } from '@gsap/react'
 
 gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP)
 
+// Sur iPad / iPhone, la barre d'adresse qui apparaît/disparaît ne doit pas
+// recalculer toutes les animations (sinon saccades).
+ScrollTrigger.config({ ignoreMobileResize: true })
+
+export const isTouch = () => window.matchMedia('(hover: none)').matches
+
 let lenis
 
 // Lenis est créé une seule fois, au premier appel (les composants enfants

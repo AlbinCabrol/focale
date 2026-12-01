@@ -1,9 +1,13 @@
 // ─────────────────────────────────────────────────────────────
 //  PHOTOS DU SITE
 //  Pour utiliser les vraies photos : dépose-les dans /public/photos
-//  puis remplace ph(…) par { src: '/photos/mon-image.jpg', w: 3000, h: 2000 }
-//  (w et h = dimensions réelles, utilisées pour le ratio d'affichage).
+//  puis remplace ph(…) par photo('mon-image.jpg', 3000, 2000)
+//  (largeur et hauteur réelles, utilisées pour le ratio d'affichage).
 // ─────────────────────────────────────────────────────────────
+
+// Photo locale (fonctionne aussi sous l'adresse GitHub Pages /focale/)
+// eslint-disable-next-line no-unused-vars
+const photo = (file, w, h) => ({ src: `${import.meta.env.BASE_URL}photos/${file}`, w, h })
 
 const SIZES = { l: [1800, 1200], p: [1200, 1600], w: [2400, 1350], s: [1400, 1400] }
 
@@ -23,7 +27,7 @@ export const series = [
   { ...ph(1015, 'l'), title: 'Lumière du Nord', place: 'Norvège', year: '2018 — 2021', count: 24 },
   { ...ph(1047, 'p'), title: 'Silences urbains', place: 'Paris · Lisbonne', year: '2012 — 2024', count: 38 },
   { ...ph(1039, 'l'), title: 'Eaux vives', place: 'Islande', year: '2016', count: 17 },
-  { ...ph(1062, 'p'), title: 'Portraits', place: 'Atelier', year: '1998 — 2025', count: 52 },
+  { ...ph(1027, 'p'), title: 'Portraits', place: 'Atelier', year: '1998 — 2025', count: 52 },
   { ...ph(1036, 'l'), title: 'Hiver blanc', place: 'Alpes', year: '2022', count: 21 },
 ]
 

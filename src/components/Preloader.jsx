@@ -28,7 +28,7 @@ export default function Preloader({ onReveal }) {
           { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 0.7, ease: 'expo.out' }, 0.15 + i * 0.4)
       })
 
-      tl.to('.pl-ring', { rotate: 180, duration: 2.8, ease: 'power2.inOut' }, 0)
+      tl.to('.pl-ring', { rotate: 180, transformOrigin: '50% 50%', duration: 2.8, ease: 'power2.inOut' }, 0)
       tl.to('.pl-content', { opacity: 0, duration: 0.5, ease: 'power2.in' }, '+=0.15')
       tl.add(() => onReveal?.(), '-=0.1')
       tl.to('.pl-panel.top', { yPercent: -100, duration: 1.2, ease: 'expo.inOut' }, '<')
@@ -44,9 +44,11 @@ export default function Preloader({ onReveal }) {
       <div className="pl-panel bot" />
       <div className="pl-content">
         <div className="pl-stack">
-          {preloader.map((p, i) => (
-            <img key={i} className="pl-img" src={p.src} alt="" />
-          ))}
+          <div className="pl-imgs">
+            {preloader.map((p, i) => (
+              <img key={i} className="pl-img" src={p.src} alt="" />
+            ))}
+          </div>
           <svg className="pl-ring" viewBox="0 0 100 100">
             <circle cx="50" cy="50" r="48" />
             {Array.from({ length: 36 }).map((_, i) => (

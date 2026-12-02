@@ -212,7 +212,8 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .mf-img img { width: 1.7em; height: 100%; object-fit: cover; }
 
 /* ───────────── Séries ───────────── */
-.series { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: var(--bg); }
+.series { position: relative; height: 100vh; height: 100svh; overflow: hidden; overflow: clip visible; background: var(--bg); }
+/* overflow-y visible : pendant le virage d’entrée, le contenu dépasse brièvement au-dessus de la section */
 .sr-track {
   display: flex; align-items: center; gap: 8vw;
   height: 100%; width: max-content; padding: 0 var(--pad);
@@ -240,6 +241,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .sr-meta .mono { text-align: right; color: var(--mute); }
 .sr-end { width: 10vw; flex-shrink: 0; }
 /* Recul des séries pendant que « Faire le point » glisse par-dessus */
+.sr-glide { position: absolute; inset: 0; will-change: transform; }
 .sr-inner { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
 /* « Faire le point » recouvre la fin épinglée des Séries (voir Series.jsx) */
 .focus-wrap {

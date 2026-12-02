@@ -10,7 +10,10 @@ gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP)
 // recalculer toutes les animations (sinon saccades).
 ScrollTrigger.config({ ignoreMobileResize: true })
 
-export const isTouch = () => window.matchMedia('(hover: none)').matches
+// Débogage (dev uniquement, retiré de la build) : piloter/mesurer les animations depuis la console
+if (import.meta.env.DEV) Object.assign(window, { gsap, ScrollTrigger })
+
+export const isTouch =() => window.matchMedia('(hover: none)').matches
 export const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 let lenis

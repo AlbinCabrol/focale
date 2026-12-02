@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { gsap, useGSAP, SplitText, MOTION } from '../lib/smooth'
+import { gsap, useGSAP, SplitText, MOTION, revealLines } from '../lib/smooth'
 import { portrait } from '../data/photos'
 
 const STATS = [
@@ -21,18 +21,34 @@ export default function About() {
       scrollTrigger: { trigger: '.ab-frame', start: 'top bottom', end: 'bottom top', scrub: true },
     })
 
-    SplitText.create('.ab-text p', {
+    // Lignes recalculées quand les polices arrivent ou que la largeur change
+    // (rotation) : les anciens déclencheurs sont retirés et le texte déjà révélé
+    // (compté en caractères par paragraphe, indépendant du découpage) reste posé :
+    // rien ne se rejoue, la suite se révèle normalement.
+    let reveal
+    const shown = new Map() // paragraphe → nb de caractères déjà révélés
+    const span = (m) => { // [début, fin] du masque dans le texte de son paragraphe
+      const p = m.parentElement
+      let start = 0
+      for (const x of p.children) { if (x === m) break; start += x.textContent.length }
+      return [p, start, start + m.textContent.length]
+    }
+    SplitText.create(root.current.querySelectorAll('.ab-text p'), {
       type: 'lines', mask: 'lines', autoSplit: true,
-      onSplit: (self) => gsap.from(self.lines, {
-        ...MOTION.lines,
-        scrollTrigger: { trigger: '.ab-text', start: 'top 75%' },
-      }),
+      onSplit: (self) => {
+        reveal?.kill()
+        reveal = revealLines(self.masks, {
+          isDone: (m) => { const [p, start, end] = span(m); return (start + end) / 2 < (shown.get(p) || 0) },
+          onReveal: (m) => { const [p, , end] = span(m); shown.set(p, Math.max(shown.get(p) || 0, end)) },
+        })
+      },
     })
 
     gsap.utils.toArray('.ab-stat b').forEach((el) => {
       gsap.from(el, {
-        textContent: 0, snap: { textContent: 1 }, duration: 2.2, ease: 'power3.out',
-        scrollTrigger: { trigger: el, start: 'top 90%' },
+        textContent: 0, snap: { textContent: 1 }, duration: 2.2, ease: 'power3.out', lazy: false,
+        // chiffre entièrement à l'écran avant de compter (même règle que les lignes)
+        scrollTrigger: { trigger: el, start: 'bottom bottom' },
       })
     })
   }, { scope: root })

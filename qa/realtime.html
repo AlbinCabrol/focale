@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- Dev : charge le site dans un iframe dont requestAnimationFrame est remplacé
+     par un minuteur de 16 ms → GSAP tourne « comme dans un vrai navigateur »
+     même quand le panneau de prévisualisation est masqué (rAF gelé).
+     http://localhost:5173/qa/realtime.html?w=1180&h=820
+     Le site est accessible via  document.querySelector('iframe').contentWindow -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}iframe{border:0;display:block}</style></head>
+<body><script type="module">
+const q = new URLSearchParams(location.search)
+const f = document.createElement('iframe')
+f.style.width = (q.get('w') || innerWidth) + 'px'
+f.style.height = (q.get('h') || innerHeight) + 'px'
+document.body.appendChild(f)
+const html = await (await fetch('/')).text()
+f.srcdoc = html.replace('<head>', `<head><base href="${location.origin}/"><script>
+  window.requestAnimationFrame = (cb) => setTimeout(() => cb(performance.now()), 16)
+  window.cancelAnimationFrame = clearTimeout
+<\/script>`)
+window.site = f
+</script></body></html>
+<script type="module">
+// Lance le mouchard des textes dans le site (iframe) sans bloquer l'appelant :
+//   await launch({ intro: true })   puis   result()  (null tant que ce n'est pas fini)
+window.launch = async (opts = {}) => {
+  const w = window.site.contentWindow
+  while (!w.gsap) await new Promise((r) => setTimeout(r, 50))
+  const T = (window.T = await w.eval("import('/qa/text-reveal.js')"))
+  if (opts.start !== false) T.start()
+  window.__res = null
+  T.tour(opts).then((r) => (window.__res = r))
+  return 'lancé'
+}
+window.resize = (w, h) => { window.site.style.width = w + 'px'; window.site.style.height = h + 'px' }
+window.result = () => window.__res && {
+  format: window.__res.format,
+  g: Object.fromEntries(Object.entries(window.__res.groupes).map(([k, v]) => [k, `n${v.elements} dep${v.departs} REJOUE${v.rejoue} recul${v.recul} saut${v.saut} recree${v.recree} hors${v.horsEcran}/${v.finHorsEcran} cache${v.encoreCache}`])),
+  j: window.__res.journal.slice(0, 16),
+}
+</script>
+<script type="module">
+window.launchRotate = async (opts) => { window.__res = null; window.T.rotate(opts).then((r) => (window.__res = r)); return 'lancé' }
+</script>
+<script type="module">
+window.launchFn = async (name, opts) => { window.__res = null; window.T[name](opts).then((r) => (window.__res = r)); return 'lancé' }
+</script>

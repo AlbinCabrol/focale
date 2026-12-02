@@ -11,6 +11,23 @@
   --mono: 'Geist Mono', ui-monospace, monospace;
   --pad: clamp(16px, 2.2vw, 36px);
   --ease: cubic-bezier(0.7, 0, 0.2, 1);
+  /* Hauteurs de fenêtre (mobile). Safari iOS dessine la page SOUS ses barres
+     translucides / flottantes : la zone visible va jusqu'à 100lvh, alors que
+     100svh s'arrête au-dessus de la barre du bas.
+       --svh  : placement du contenu (jamais sous une barre) ; lu aussi en JS (lib/viewport.js)
+       --lvh  : COUVERTURE des sections épinglées (sinon on voit la suite défiler sous la barre)
+       --under: bande sous la barre (0 sur ordinateur / iPad) */
+  --svh: 100vh;
+  --lvh: 100vh;
+  --under: calc(var(--lvh) - var(--svh));
+  /* Zones de sécurité (viewport-fit=cover) : encoche / Dynamic Island en paysage,
+     barre d'accueil. env() vaut 0 partout ailleurs → aucune différence. */
+  --pad-x: max(var(--pad), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --pad-t: max(var(--pad), env(safe-area-inset-top, 0px));
+  --pad-b: max(var(--pad), env(safe-area-inset-bottom, 0px));
+}
+@supports (height: 100svh) {
+  :root { --svh: 100svh; --lvh: 100lvh; }
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -104,7 +121,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
   mix-blend-mode: difference; color: var(--fg);
 }
 .pl-foot {
-  position: absolute; left: var(--pad); right: var(--pad); bottom: var(--pad);
+  position: absolute; left: var(--pad-x); right: var(--pad-x); bottom: var(--pad-b);
   display: flex; justify-content: space-between; align-items: flex-end;
 }
 .pl-num { font-family: var(--serif); font-size: clamp(56px, 9vw, 150px); line-height: 0.8; }
@@ -113,7 +130,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .nav {
   position: fixed; top: 0; left: 0; right: 0; z-index: 100;
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-  padding: var(--pad);
+  padding: var(--pad-t) var(--pad-x) var(--pad);
   mix-blend-mode: difference; color: var(--fg);
 }
 .nav-logo { font-family: var(--serif); font-size: 28px; line-height: 1; justify-self: start; }
@@ -128,7 +145,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 
 /* ───────────── HUD ───────────── */
 .hud {
-  position: fixed; left: var(--pad); right: var(--pad); bottom: var(--pad); z-index: 90;
+  position: fixed; left: var(--pad-x); right: var(--pad-x); bottom: var(--pad-b); z-index: 90;
   display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center;
   mix-blend-mode: difference; color: var(--fg); pointer-events: none;
 }
@@ -171,7 +188,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 @media (hover: none) { .hero-af { display: none; } }
 
 .hero-top {
-  position: absolute; z-index: 2; top: calc(var(--pad) * 2 + 40px); left: var(--pad); right: var(--pad);
+  position: absolute; z-index: 2; top: calc(var(--pad-t) + var(--pad) + 40px); left: var(--pad-x); right: var(--pad-x);
   display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: var(--pad); align-items: start;
 }
 .hero-top .right { text-align: right; }
@@ -180,17 +197,17 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
   text-align: center; max-width: 16ch; justify-self: center; text-wrap: balance;
 }
 .hero-title {
-  position: absolute; z-index: 2; left: var(--pad); right: var(--pad); bottom: 0;
+  position: absolute; z-index: 2; left: var(--pad-x); right: var(--pad-x); bottom: 0;
   display: flex; justify-content: space-between;
   font-family: var(--serif); font-weight: 400;
   font-size: 27vw; line-height: 0.8; letter-spacing: -0.04em;
-  bottom: calc(var(--pad) + 22px);
+  bottom: calc(var(--pad-b) + 22px);
 }
 .hero-char-wrap { display: inline-block; overflow: hidden; padding: 0.06em 0.02em 0; }
 .hero-char { display: inline-block; }
 .hero-scroll {
   /* toujours AU-DESSUS du titre (hauteur du titre ≈ 0,86 × 27vw), jamais collé à ses lettres */
-  position: absolute; z-index: 2; right: var(--pad); bottom: calc(var(--pad) + 22px + 23.2vw + 32px);
+  position: absolute; z-index: 2; right: var(--pad-x); bottom: calc(var(--pad-b) + 22px + 23.2vw + 32px);
   writing-mode: vertical-rl; display: flex; align-items: center; gap: 12px;
 }
 .hero-scroll span { width: 1px; height: 60px; background: var(--fg); transform-origin: top; animation: scrollLine 2s var(--ease) infinite; }
@@ -198,7 +215,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 
 /* ───────────── Manifeste ───────────── */
 .manifesto {
-  padding: 28vh var(--pad) 30vh; position: relative;
+  padding: 28vh var(--pad-x) 30vh; position: relative;
   /* rideau : passe au-dessus des Séries (glissées dessous) et les découvre en montant */
   z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line);
 }
@@ -218,11 +235,13 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 
 /* ───────────── Séries ───────────── */
 /* Les Séries sont glissées sous la fin du manifeste (voir Series.jsx) */
-.series-wrap { position: relative; z-index: 1; margin-top: -100vh; margin-top: -100svh; }
-.series { position: relative; height: 100vh; height: 100svh; overflow: hidden; } /* fond transparent : « Faire le point » apparaît autour du diaphragme */
+.series-wrap { position: relative; z-index: 1; margin-top: calc(-1 * var(--svh)); }
+/* hauteur = GRANDE fenêtre : la section épinglée couvre aussi la bande sous la barre
+   de Safari ; la piste (.sr-track) reste dans la petite fenêtre */
+.series { position: relative; height: var(--lvh); overflow: hidden; } /* fond transparent : « Faire le point » apparaît autour du diaphragme */
 .sr-track {
   display: flex; align-items: center; gap: 8vw;
-  height: 100%; width: max-content; padding: 0 var(--pad);
+  height: var(--svh); width: max-content; padding: 0 var(--pad-x);
   will-change: transform;
 }
 .sr-intro { flex-shrink: 0; width: min(46vw, 760px); display: flex; flex-direction: column; gap: 4vh; }
@@ -247,16 +266,16 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .sr-meta .mono { text-align: right; color: var(--mute); }
 .sr-end { width: 10vw; flex-shrink: 0; }
 /* .sr-inner : fond des Séries (un ton au-dessus du noir, pour lire le rideau) + diaphragme de sortie */
-.sr-inner { position: absolute; inset: 0; background: var(--bg-2); transform-origin: 50% 50%; will-change: transform, clip-path; }
+.sr-inner { position: absolute; inset: 0; background: var(--bg-2); transform-origin: 50% calc(var(--svh) / 2); will-change: transform, clip-path; }
 /* .sr-glide : glissement d’entrée (accélération vers la vitesse du défilement horizontal) */
 .sr-glide { position: absolute; inset: 0; will-change: transform, opacity; }
-.sr-progress { position: absolute; left: var(--pad); right: var(--pad); top: calc(var(--pad) * 2 + 40px); height: 1px; background: var(--line); }
+.sr-progress { position: absolute; left: var(--pad-x); right: var(--pad-x); top: calc(var(--pad-t) + var(--pad) + 40px); height: 1px; background: var(--line); }
 .sr-progress i { position: absolute; inset: 0; background: var(--fg); transform-origin: left; transform: scaleX(0); }
 /* Paysage : le numéro (02, 04) des cartes hautes dépassait au-dessus du cadre et
    se faisait barrer par la ligne de progression / passait sous la nav.
    On descend ces cartes sous la ligne et on borne la hauteur du cadre (HUD en bas). */
 @media (orientation: landscape) {
-  .series { --sr-num: clamp(60px, 8vw, 140px); --sr-top: calc(var(--pad) * 2 + 52px + var(--sr-num) * 0.62); }
+  .series { --sr-num: clamp(60px, 8vw, 140px); --sr-top: calc(var(--pad-t) + var(--pad) + 52px + var(--sr-num) * 0.62); }
   .sr-num { font-size: var(--sr-num); }
   .sr-card:nth-of-type(even) { margin-top: max(13vh, var(--sr-top)); }
   .sr-card.is-p:nth-of-type(even) .sr-frame { height: min(70svh, 75vw, calc(100svh - var(--sr-top) - 160px)); }
@@ -277,26 +296,29 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 /* ───────────── Focus ───────────── */
 /* Posée SOUS la fin des Séries (−2 écrans, z-index inférieur) : épinglée dès le
    début du diaphragme, elle se fait découvrir autour de l’hexagone qui se ferme. */
-.focus-wrap { position: relative; z-index: 0; margin-top: -200vh; margin-top: -200svh; }
-.focus { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: var(--bg); }
+/* Marge = hauteur des Séries (grande fenêtre) + durée du diaphragme (petite fenêtre, cf. Series.jsx) */
+.focus-wrap { position: relative; z-index: 0; margin-top: calc(-1 * (var(--lvh) + var(--svh))); }
+/* Couvre la grande fenêtre (bande sous la barre de Safari) ; textes, bague et
+   légende restent placés dans la petite fenêtre (décalés de --under) */
+.focus { position: relative; height: var(--lvh); overflow: hidden; background: var(--bg); }
 .fc-media { position: absolute; inset: 0; overflow: hidden; }
 .fc-media img { width: 100%; height: 100%; object-fit: cover; will-change: transform, filter; }
 .fc-shade { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(12,11,9,.7), transparent 45%); }
 .fc-l, .fc-r {
   /* centrage vertical sans `translate` (GSAP le remet à none en animant xPercent/yPercent) */
-  position: absolute; top: 50%; margin-top: -0.5em; z-index: 2;
+  position: absolute; top: calc(var(--svh) / 2); margin-top: -0.5em; z-index: 2;
   font-family: var(--serif); font-weight: 400; font-size: clamp(64px, 11vw, 220px); line-height: 1; letter-spacing: -0.03em; /* 11vw : « le point » (≈3em) tient dans les 36 % à droite de l'image */
   white-space: nowrap; pointer-events: none;
 }
 .fc-l { right: 64%; }
 .fc-r { left: 64%; }
 .fc-cap {
-  position: absolute; z-index: 2; left: var(--pad); bottom: calc(var(--pad) * 3 + 50px);
+  position: absolute; z-index: 2; left: var(--pad-x); bottom: calc(var(--under) + var(--pad-b) + var(--pad) * 2 + 50px);
   display: flex; flex-direction: column; gap: 6px; overflow: hidden;
 }
 .fc-cap p { font-family: var(--serif); font-size: clamp(36px, 4vw, 72px); line-height: 1; }
 .fc-ring {
-  position: absolute; z-index: 2; left: 50%; translate: -50% 0; bottom: calc(var(--pad) * 2 + 24px);
+  position: absolute; z-index: 2; left: 50%; translate: -50% 0; bottom: calc(var(--under) + var(--pad-b) + var(--pad) + 24px);
   width: min(560px, 80vw); display: flex; justify-content: space-between;
   padding-top: 12px; border-top: 1px solid rgba(236,230,217,.35);
 }
@@ -304,7 +326,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .fc-needle::after { content: ''; position: absolute; top: -5px; left: -3px; border: 3.5px solid transparent; border-top-color: var(--accent); }
 
 /* ───────────── Archive ───────────── */
-.archive { padding: 26vh var(--pad) 20vh; position: relative; }
+.archive { padding: 26vh var(--pad-x) 20vh; position: relative; }
 .ar-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 12vh; }
 .ar-head .mono { color: var(--mute); align-self: flex-start; }
 .ar-head h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(72px, 14vw, 260px); line-height: 0.84; letter-spacing: -0.035em; text-align: right; }
@@ -331,7 +353,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .lb-bg { position: absolute; inset: 0; background: rgba(12, 11, 9, 0.97); }
 .lb-img { position: fixed; object-fit: cover; }
 .lb-meta {
-  position: absolute; left: var(--pad); right: var(--pad); bottom: var(--pad);
+  position: absolute; left: var(--pad-x); right: var(--pad-x); bottom: var(--pad-b);
   display: grid; grid-template-columns: 1fr 1fr 1.5fr auto; gap: 24px; align-items: end;
 }
 .lb-title { font-family: var(--serif); text-transform: none; font-size: 32px; letter-spacing: 0; line-height: 1; }
@@ -342,7 +364,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 /* ───────────── À propos ───────────── */
 .about {
   display: grid; grid-template-columns: 5fr 7fr; gap: 6vw;
-  padding: 20vh var(--pad) 26vh; border-top: 1px solid var(--line);
+  padding: 20vh var(--pad-x) 26vh; border-top: 1px solid var(--line);
 }
 .ab-left { display: flex; flex-direction: column; gap: 4vh; }
 .ab-left .mono { color: var(--mute); }
@@ -363,16 +385,16 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .ft-marquee { border-bottom: 1px solid rgba(12,11,9,.15); padding: 18px 0; overflow: hidden; white-space: nowrap; }
 .ft-marquee-inner { display: inline-flex; }
 .ft-marquee-inner span { font-family: var(--serif); font-style: italic; font-size: clamp(28px, 3vw, 48px); padding-right: 0.3em; }
-.ft-cta { padding: 16vh var(--pad) 10vh; display: grid; grid-template-columns: 1fr 2fr; gap: var(--pad); }
+.ft-cta { padding: 16vh var(--pad-x) 10vh; display: grid; grid-template-columns: 1fr 2fr; gap: var(--pad); }
 .ft-cta > .mono { color: rgba(12,11,9,.55); }
 .ft-mail { font-size: clamp(64px, 10vw, 190px); line-height: 0.88; letter-spacing: -0.05em; font-weight: 300; }
 .ft-mail:hover em { color: var(--accent); }
 .ft-mail em { transition: color 0.4s; letter-spacing: -0.02em; }
 .ft-links { grid-column: 2; display: flex; gap: 32px; flex-wrap: wrap; margin-top: 6vh; color: rgba(12,11,9,.7); }
 .ft-big {
-  display: flex; justify-content: space-between; padding: 0 var(--pad);
+  display: flex; justify-content: space-between; padding: 0 var(--pad-x);
   font-family: var(--serif); font-size: 27vw; line-height: 0.8; letter-spacing: -0.04em;
-  padding-bottom: calc(var(--pad) * 2 + 20px);
+  padding-bottom: calc(var(--pad-b) + var(--pad) + 20px);
 }
 .ft-char-wrap { display: inline-block; overflow: hidden; padding-top: 0.06em; }
 .ft-char { display: inline-block; }
@@ -409,7 +431,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
   }
   .hero-scroll { display: none; }
 
-  .manifesto { padding: 18vh var(--pad) 20vh; }
+  .manifesto { padding: 18vh var(--pad-x) 20vh; }
   .mf-text { font-size: 8.6vw; max-width: none; }
 
   .sr-intro { width: 72vw; }
@@ -420,9 +442,9 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
   .sr-card:nth-of-type(odd) { margin-bottom: 14svh; }
 
   .fc-l, .fc-r { left: 0; right: 0; margin-top: 0; text-align: center; font-size: 15vw; }
-  .fc-l { top: 17%; }
-  .fc-r { top: auto; bottom: 17%; }
-  .fc-cap { bottom: calc(var(--pad) * 3 + 60px); }
+  .fc-l { top: calc(var(--svh) * 0.17); }
+  .fc-r { top: auto; bottom: calc(var(--under) + var(--svh) * 0.17); }
+  .fc-cap { bottom: calc(var(--under) + var(--pad-b) + var(--pad) * 2 + 60px); }
 
   .ar-head { flex-direction: column; align-items: flex-start; gap: 4vh; margin-bottom: 8vh; }
   .ar-head h2 { text-align: left; font-size: 18vw; }
@@ -441,13 +463,13 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
   .lb-meta > :nth-child(3) { grid-area: place; color: var(--mute); }
   .lb-nav { grid-area: nav; justify-content: space-between; border-top: 1px solid var(--line); margin-top: 6px; }
 
-  .about { grid-template-columns: 1fr; gap: 8vh; padding: 14vh var(--pad) 18vh; }
+  .about { grid-template-columns: 1fr; gap: 8vh; padding: 14vh var(--pad-x) 18vh; }
   .ab-frame { width: 66%; }
   .ab-text { padding-top: 0; }
   .ab-text p { margin-left: 0; font-size: clamp(17px, 2.4vw, 22px); }
   .ab-text p.ab-big { font-size: 6.4vw; max-width: 16ch; }
 
-  .ft-cta { grid-template-columns: 1fr; padding: 12vh var(--pad) 8vh; gap: 4vh; }
+  .ft-cta { grid-template-columns: 1fr; padding: 12vh var(--pad-x) 8vh; gap: 4vh; }
   .ft-mail { font-size: 16vw; }
   .ft-links { grid-column: 1; margin-top: 2vh; }
 }
@@ -498,6 +520,21 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
   .ft-mail { font-size: 19vw; }
 }
 
+/* Écrans tactiles : cibles ≥ 44 px sans toucher à la mise en page (zone de
+   toucher agrandie par un pseudo-élément vide) ; pas de délai / zoom au double-tap. */
+@media (pointer: coarse) {
+  a, button, [data-cursor], .ar-item { touch-action: manipulation; }
+  .nav-logo, .nav-links a, .ft-links a, .lb-nav button { position: relative; }
+  .nav-logo::after, .nav-links a::after, .ft-links a::after, .lb-nav button::after { content: ''; position: absolute; }
+  .nav-logo::after { inset: -12px -8px; }
+  .nav-links a::after { inset: -14px -8px; } /* espacement 16 px : les zones se touchent sans se chevaucher */
+  .lb-nav button::after { inset: -6px -8px; }
+  .ft-links a::after { inset: -15px 0; }
+}
+@media (pointer: coarse) and (max-width: 699px) {
+  .ft-links { gap: 30px; } /* liens empilés : 15 px + 2 × 15 px de zone, sans chevauchement */
+}
+
 @media (prefers-reduced-motion: reduce) {
   .grain, .hud-rec, .hero-scroll span { animation: none; }
 }
@@ -535,6 +572,12 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 @media (prefers-reduced-motion: reduce) {
   .fc-media .fc-blur { display: none; }
 }
+
+/* « Focale » (hero, pied de page) : chaque lettre monte depuis le BAS de son
+   masque ; seul ce bord doit couper. overflow: hidden rognait aussi le côté
+   droit des lettres serif (« a » : ~9 px en hero, ~15 px en pied de page,
+   « c » italique : 6 à 12 px). Même mise en page, glyphes entiers. */
+.hero-char-wrap, .ft-char-wrap { overflow: visible; clip-path: inset(-0.5em -0.5em 0 -0.5em); }
 
 /* ── Touches d'accent (orange) ──
    Toujours la même logique : l'orange marque un REPÈRE (numéro, progression,

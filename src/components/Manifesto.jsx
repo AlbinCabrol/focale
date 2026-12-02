@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { gsap, useGSAP, MOTION } from '../lib/smooth'
+import { gsap, useGSAP, revealLines } from '../lib/smooth'
 import { manifestoImages } from '../data/photos'
 
 // Texte : *mot* = italique serif, [n] = petite image en ligne
@@ -23,10 +23,7 @@ export default function Manifesto() {
         { clipPath: 'inset(0% 0% 0% 0% round 999px)', ease: 'power2.out', scrollTrigger: st })
       gsap.fromTo(el.querySelector('img'), { scale: 1.5 }, { scale: 1, ease: 'power2.out', scrollTrigger: st })
     })
-    gsap.from('.mf-label > *', {
-      ...MOTION.lines,
-      scrollTrigger: { trigger: root.current, start: 'top 75%' },
-    })
+    revealLines(root.current.querySelectorAll('.mf-label'))
   }, { scope: root })
 
   const tokens = TEXT.split(' ')

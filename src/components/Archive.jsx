@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { gsap, useGSAP, getLenis, ScrollTrigger, MOTION } from '../lib/smooth'
+import { gsap, useGSAP, getLenis, ScrollTrigger, MOTION, revealLines } from '../lib/smooth'
 import { archive } from '../data/photos'
 
 // Grille en 3 colonnes qui défilent à vitesses différentes,
@@ -31,19 +31,27 @@ export default function Archive() {
   const cols = Array.from({ length: ncols }, () => [])
   archive.forEach((p, i) => cols[i % ncols].push({ ...p, i }))
 
+  // Titre : contexte à part, créé UNE fois. Dans le contexte de la grille (recréé
+  // quand ncols change, rotation iPad), il se rejouait à chaque rotation.
   useGSAP(() => {
-    gsap.from('.ar-head .line > span', {
-      ...MOTION.lines,
-      scrollTrigger: { trigger: '.ar-head', start: 'top 80%' },
-    })
+    revealLines(root.current.querySelectorAll('.ar-head .line'))
+  }, { scope: root })
+
+  // Vignettes déjà dévoilées (par index de photo) : après une rotation, la grille
+  // est reconstruite sans rejouer leur apparition.
+  const revealed = useRef(new Set())
+
+  useGSAP(() => {
     gsap.to('.ar-col:nth-child(2)', { yPercent: ncols === 3 ? -14 : -8, ease: 'none',
       scrollTrigger: { trigger: '.ar-grid', start: 'top bottom', end: 'bottom top', scrub: true } })
     if (ncols === 3) gsap.to('.ar-col:nth-child(3)', { yPercent: 6, ease: 'none',
       scrollTrigger: { trigger: '.ar-grid', start: 'top bottom', end: 'bottom top', scrub: true } })
     gsap.utils.toArray('.ar-item').forEach((it) => {
+      const i = +it.dataset.i
+      if (revealed.current.has(i)) return
       gsap.fromTo(it.querySelector('.ar-frame'), { clipPath: 'inset(100% 0% 0% 0%)' }, {
         clipPath: 'inset(0% 0% 0% 0%)', ...MOTION.image,
-        scrollTrigger: { trigger: it, start: 'top 92%' },
+        scrollTrigger: { trigger: it, start: 'top 92%', onEnter: () => revealed.current.add(i) },
       })
       gsap.fromTo(it.querySelector('img'), { scale: 1.4 }, {
         scale: 1, ...MOTION.imageZoom,
@@ -58,14 +66,17 @@ export default function Archive() {
 
   // Position finale de l'image dans la visionneuse (s'adapte à l'orientation)
   const target = (p) => {
-    const portrait = innerHeight > innerWidth
-    const metaH = innerWidth < 700 ? 150 : 110
-    const maxW = innerWidth * (portrait ? 0.92 : 0.86)
-    const maxH = innerHeight - metaH - 70
+    // Taille de la visionneuse elle-même (position: fixed; inset: 0), là où sa
+    // légende est ancrée — sur iPhone, innerHeight peut différer (barres de Safari).
+    const vw = lb.current?.clientWidth || innerWidth, vh = lb.current?.clientHeight || innerHeight
+    const portrait = vh > vw
+    const metaH = vw < 700 ? 150 : 110
+    const maxW = vw * (portrait ? 0.92 : 0.86)
+    const maxH = vh - metaH - 70
     const ratio = p.w / p.h
     let w = maxW, h = w / ratio
     if (h > maxH) { h = maxH; w = h * ratio }
-    return { left: (innerWidth - w) / 2, top: 70 + (maxH - h) / 2, width: w, height: h }
+    return { left: (vw - w) / 2, top: 70 + (maxH - h) / 2, width: w, height: h }
   }
 
   // Technique FLIP : l'image est posée une fois à sa taille finale, puis on

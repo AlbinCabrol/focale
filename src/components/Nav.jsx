@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { gsap, useGSAP, getLenis, ScrollTrigger } from '../lib/smooth'
+import { smallVH } from '../lib/viewport'
 
 const links = [
   ['Séries', '#series'],
@@ -34,7 +35,7 @@ export default function Nav({ ready }) {
     // Séries : la section est posée sous le manifeste (rideau) → on vise
     // l'instant où le rideau est levé et la piste en place, pas le haut caché.
     const series = href === '#series' && ScrollTrigger.getById('series')
-    const target = series ? series.start + window.innerHeight : href
+    const target = series ? series.start + smallVH() : href // durée du rideau (Series.jsx)
     getLenis().scrollTo(target, { duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4) })
   }
 

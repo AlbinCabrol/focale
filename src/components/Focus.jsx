@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { gsap, useGSAP } from '../lib/smooth'
+import { smallVH } from '../lib/viewport'
 import { focus } from '../data/photos'
 
 const MARKS = ['0.3m', '0.5m', '1m', '2m', '5m', '10m', '∞']
@@ -25,10 +26,19 @@ export default function Focus() {
       // elle reste immobile et se fait découvrir autour de l'hexagone qui se
       // referme. Ensuite seulement l'image s'ouvre. LEAD = 1 écran sur 2,8.
       const LEAD = 0.72
+      // Unité = petite fenêtre (100svh), comme la marge de .focus-wrap et la durée
+      // du diaphragme (Series.jsx) ; la section, elle, couvre la grande fenêtre
+      // (bande sous la barre de Safari) : le contenu se place dans les S px du haut.
+      const S = smallVH
+      // Cadre de départ de l'image, en px dans la petite fenêtre (centré comme avant)
+      const frame = (v, h) => () => {
+        const s = S(), under = sec.clientHeight - s
+        return `inset(${(v * s).toFixed(1)}px ${h}% ${(v * s + under).toFixed(1)}px ${h}% round 6px)`
+      }
       const tl = gsap.timeline({
         scrollTrigger: {
           id: 'focus',
-          trigger: sec, start: 'top top', end: '+=280%', pin: true, scrub: 0.5,
+          trigger: sec, start: 'top top', end: () => '+=' + 2.8 * S(), pin: true, scrub: 0.5,
           anticipatePin: 1, invalidateOnRefresh: true,
           // recréé à chaque rotation (matchMedia) : priorité pour être recalculé
           // avant les déclencheurs situés plus bas (Archive, À propos…), après Séries.
@@ -41,8 +51,8 @@ export default function Focus() {
       // jamais un mot à moitié recouvert par les lamelles.
       tl.fromTo(['.fc-l', '.fc-r', '.fc-ring'], { autoAlpha: 0 }, { autoAlpha: 1, ease: 'none', duration: LEAD * 0.18 }, LEAD * 0.8)
       tl.fromTo('.fc-media',
-        { clipPath: portrait ? 'inset(34% 22% 34% 22% round 6px)' : 'inset(30% 37% 30% 37% round 6px)' },
-        { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'power2.inOut', duration: 1 }, 'open')
+        { clipPath: portrait ? frame(0.34, 22) : frame(0.3, 37) },
+        { clipPath: 'inset(0px 0% 0px 0% round 0px)', ease: 'power2.inOut', duration: 1 }, 'open')
         // Flou → net sans animer filter (très coûteux en plein écran sur iPad) :
         // une copie floutée une fois pour toutes s'efface en fondu (opacity,
         // composité GPU) pendant que l'ensemble dézoome (transform).
@@ -55,10 +65,10 @@ export default function Focus() {
         // HUD → les mots s'écartent dans l'espace RÉELLEMENT libre (mesuré : sous la
         // nav / au-dessus de la bague) en s'effaçant plus vite qu'ils ne bougent.
         .to('.fc-l', portrait
-          ? { y: () => -Math.max(0, Math.min(sec.clientHeight * 0.12, l.offsetTop - 96)), ease: 'power2.in', duration: 0.6 }
+          ? { y: () => -Math.max(0, Math.min(S() * 0.12, l.offsetTop - 96)), ease: 'power2.in', duration: 0.6 }
           : { x: () => -(l.offsetLeft + l.offsetWidth + OUT), ease: 'power2.in', duration: 0.8 }, 'open')
         .to('.fc-r', portrait
-          ? { y: () => Math.max(0, Math.min(sec.clientHeight * 0.12, ring.offsetTop - r.offsetTop - r.offsetHeight - 16)), ease: 'power2.in', duration: 0.6 }
+          ? { y: () => Math.max(0, Math.min(S() * 0.12, ring.offsetTop - r.offsetTop - r.offsetHeight - 16)), ease: 'power2.in', duration: 0.6 }
           : { x: () => sec.clientWidth - r.offsetLeft + OUT, ease: 'power2.in', duration: 0.8 }, 'open')
       if (portrait) tl.to(['.fc-l', '.fc-r'], { autoAlpha: 0, ease: 'power1.out', duration: 0.4 }, 'open')
       tl

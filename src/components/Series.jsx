@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { gsap, useGSAP, ScrollTrigger, MOTION } from '../lib/smooth'
+import { smallVH } from '../lib/viewport'
 import { series } from '../data/photos'
 
 // Scroll horizontal épinglé : chaque série défile avec un parallaxe interne.
@@ -8,7 +9,9 @@ export default function Series() {
   const track = useRef()
 
   useGSAP(() => {
-    const H = () => window.innerHeight
+    // H : petite fenêtre (100svh), comme les marges négatives du CSS (.series-wrap,
+    // .focus-wrap) — pas innerHeight, qui varie avec les barres de Safari.
+    const H = smallVH
     const W = () => window.innerWidth
     // Nœud capturé une fois : un recalcul tardif (après démontage, rechargement à
     // chaud…) ne peut jamais tomber sur root.current === null.
@@ -141,7 +144,9 @@ export default function Series() {
     // au centre, puis un diaphragme hexagonal (6 lamelles) se referme en
     // tournant SUR elle. Autour : « Faire le point », posée dessous, se découvre.
     const shut = (p) => {
-      const w = W(), h = H(), cx = w / 2, cy = lastCY()
+      // h : hauteur RÉELLE du calque (grande fenêtre) → au départ l'hexagone couvre
+      // aussi la bande sous la barre de Safari
+      const w = W(), h = inner.offsetHeight, cx = w / 2, cy = lastCY()
       const far = Math.max(Math.hypot(cx, cy), Math.hypot(w - cx, cy), Math.hypot(cx, h - cy), Math.hypot(w - cx, h - cy))
       const R0 = far / Math.cos(Math.PI / 6) + 4 // l'hexagone couvre tout l'écran au départ
       const e = p * p * (3 - 2 * p) // smoothstep
@@ -175,7 +180,7 @@ export default function Series() {
     // Les lignes apparaissent donc une à une, au rythme de l'ouverture.
     const introLines = [...section.querySelectorAll('.sr-intro .line')].map((mask, i) => ({
       mask,
-      tw: gsap.from(mask.firstElementChild, { yPercent: MOTION.lines.yPercent, duration: MOTION.lines.duration, ease: MOTION.lines.ease, delay: i === 0 ? 0 : 0.04, paused: true }),
+      tw: gsap.from(mask.firstElementChild, { yPercent: MOTION.lines.yPercent, duration: MOTION.lines.duration, ease: MOTION.lines.ease, lazy: false, delay: i === 0 ? 0 : 0.04, paused: true }),
     }))
     const revealIntro = () => {
       if (!curtain || introLines.every((l) => l.tw.isActive() || l.tw.progress() > 0)) return

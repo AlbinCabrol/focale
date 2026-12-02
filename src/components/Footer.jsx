@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { gsap, useGSAP, ScrollTrigger, MOTION } from '../lib/smooth'
+import { gsap, useGSAP, ScrollTrigger, revealLines } from '../lib/smooth'
 import { Roll } from './Nav'
 
 const MARQUEE = 'Tirages d’art · Expositions · Commandes · Éditions · '
@@ -19,10 +19,7 @@ export default function Footer() {
       trigger: '.ft-marquee', start: 'top bottom', end: 'bottom top',
       onToggle: (self) => (self.isActive ? marquee.play() : marquee.pause()),
     })
-    gsap.from('.ft-cta .line > span', {
-      ...MOTION.lines,
-      scrollTrigger: { trigger: '.ft-cta', start: 'top 80%' },
-    })
+    revealLines(root.current.querySelectorAll('.ft-cta .line'))
   }, { scope: root })
 
   return (

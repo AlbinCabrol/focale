@@ -239,6 +239,14 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .sr-meta h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 3.2vw, 56px); line-height: 1; letter-spacing: -0.01em; }
 .sr-meta .mono { text-align: right; color: var(--mute); }
 .sr-end { width: 10vw; flex-shrink: 0; }
+/* Recul des séries pendant que « Faire le point » glisse par-dessus */
+.sr-inner { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
+/* « Faire le point » recouvre la fin épinglée des Séries (voir Series.jsx) */
+.focus-wrap {
+  position: relative; z-index: 2;
+  margin-top: -100vh; margin-top: -100svh;
+  box-shadow: 0 -40px 80px rgba(0, 0, 0, 0.55);
+}
 .sr-progress { position: absolute; left: var(--pad); right: var(--pad); top: calc(var(--pad) * 2 + 40px); height: 1px; background: var(--line); }
 .sr-progress i { position: absolute; inset: 0; background: var(--fg); transform-origin: left; transform: scaleX(0); }
 /* Paysage : le numéro (02, 04) des cartes hautes dépassait au-dessus du cadre et
@@ -252,7 +260,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 }
 
 /* ───────────── Focus ───────────── */
-.focus { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
+.focus { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: var(--bg); }
 .fc-media { position: absolute; inset: 0; overflow: hidden; }
 .fc-media img { width: 100%; height: 100%; object-fit: cover; will-change: transform, filter; }
 .fc-shade { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(12,11,9,.7), transparent 45%); }

@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { gsap, useGSAP } from '../lib/smooth'
+import { gsap, useGSAP, ScrollTrigger } from '../lib/smooth'
 import { series } from '../data/photos'
 
 // Scroll horizontal épinglé : chaque série défile avec un parallaxe interne.
@@ -9,6 +9,27 @@ export default function Series() {
 
   useGSAP(() => {
     const dist = () => track.current.scrollWidth - window.innerWidth
+    // Après la fin du défilement horizontal, la section reste épinglée encore
+    // une hauteur d'écran : c'est le moment où « Faire le point » vient glisser
+    // PAR-DESSUS (voir .focus-wrap, margin-top négatif). Le changement de
+    // direction horizontal → vertical devient un recouvrement, sans à-coup,
+    // et le lissage du scrub a le temps de finir avant que quoi que ce soit bouge.
+    const overlap = () => window.innerHeight
+
+    // 1) L'épinglage (créé en premier : il décale les déclencheurs suivants)
+    ScrollTrigger.create({
+      trigger: root.current,
+      start: 'top top',
+      end: () => '+=' + (dist() + overlap()),
+      pin: true,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+      // Les deux pins (Séries puis Focus) sont recalculés en premier, dans
+      // l'ordre du DOM, même quand Focus est recréé à la rotation de l'iPad.
+      refreshPriority: 2,
+    })
+
+    // 2) Le défilement horizontal, linéaire (requis par containerAnimation)
     const tween = gsap.to(track.current, {
       x: () => -dist(),
       ease: 'none',
@@ -16,13 +37,20 @@ export default function Series() {
         trigger: root.current,
         start: 'top top',
         end: () => '+=' + dist(),
-        pin: true,
-        scrub: 1,
+        scrub: 0.8,
         invalidateOnRefresh: true,
-        anticipatePin: 1,
-        // Les deux pins (Séries puis Focus) sont recalculés en premier, dans
-        // l'ordre du DOM, même quand Focus est recréé à la rotation de l'iPad.
-        refreshPriority: 2,
+      },
+    })
+
+    // 3) Pendant le recouvrement : les séries reculent et s'assombrissent
+    gsap.fromTo('.sr-inner', { scale: 1, opacity: 1 }, {
+      scale: 0.92, opacity: 0.25, ease: 'power1.in',
+      scrollTrigger: {
+        trigger: root.current,
+        start: () => 'top+=' + dist() + ' top',
+        end: () => 'top+=' + (dist() + overlap()) + ' top',
+        scrub: true,
+        invalidateOnRefresh: true,
       },
     })
 
@@ -54,6 +82,7 @@ export default function Series() {
 
   return (
     <section className="series" id="series" ref={root} aria-labelledby="series-title">
+      <div className="sr-inner">
       <div className="sr-track" ref={track}>
         <div className="sr-intro">
           <span className="mono line" aria-hidden="true"><span>(02) — Séries</span></span>
@@ -85,6 +114,7 @@ export default function Series() {
         <div className="sr-end" />
       </div>
       <div className="sr-progress"><i /></div>
+      </div>
     </section>
   )
 }

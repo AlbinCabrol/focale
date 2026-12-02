@@ -16,6 +16,9 @@ export default function Focus() {
     mm.add({ portrait: '(orientation: portrait)', landscape: '(orientation: landscape)' }, (ctx) => {
       const { portrait } = ctx.conditions
       const ring = root.current.querySelector('.fc-ring')
+      const l = root.current.querySelector('.fc-l')
+      const r = root.current.querySelector('.fc-r')
+      const OUT = 60 // marge de sortie en px (au-delà du bord de l'écran)
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: root.current, start: 'top top', end: '+=180%', pin: true, scrub: 1,
@@ -33,8 +36,15 @@ export default function Focus() {
         // composité GPU) pendant que l'ensemble dézoome (transform).
         .fromTo('.fc-zoom', { scale: 1.5 }, { scale: 1, ease: 'power2.inOut', duration: 1 }, 0)
         .fromTo('.fc-blur', { opacity: 1 }, { opacity: 0, ease: 'power2.inOut', duration: 0.9 }, 0)
-        .to('.fc-l', portrait ? { yPercent: -260, ease: 'power2.in', duration: 0.8 } : { xPercent: -140, ease: 'power2.in', duration: 0.8 }, 0)
-        .to('.fc-r', portrait ? { yPercent: 260, ease: 'power2.in', duration: 0.8 } : { xPercent: 140, ease: 'power2.in', duration: 0.8 }, 0)
+        // Sortie mesurée en pixels depuis la mise en page (offset* ignore les
+        // transforms) : le mot quitte TOUJOURS entièrement l'écran, quelle que
+        // soit sa largeur réelle (police, format, orientation). Recalculé à chaque refresh.
+        .to('.fc-l', portrait
+          ? { y: () => -(l.offsetTop + l.offsetHeight + OUT), ease: 'power2.in', duration: 0.8 }
+          : { x: () => -(l.offsetLeft + l.offsetWidth + OUT), ease: 'power2.in', duration: 0.8 }, 0)
+        .to('.fc-r', portrait
+          ? { y: () => root.current.clientHeight - r.offsetTop + OUT, ease: 'power2.in', duration: 0.8 }
+          : { x: () => root.current.clientWidth - r.offsetLeft + OUT, ease: 'power2.in', duration: 0.8 }, 0)
         .fromTo('.fc-needle', { x: 0 }, { x: () => ring.clientWidth, ease: 'power2.inOut', duration: 1 }, 0)
         .from('.fc-cap > *', { yPercent: 120, opacity: 0, stagger: 0.05, duration: 0.25 }, 0.85)
         .to({}, { duration: 0.3 })
@@ -42,6 +52,9 @@ export default function Focus() {
   }, { scope: root })
 
   return (
+    // .focus-wrap remonte d'une hauteur d'écran pour glisser par-dessus la fin
+    // (épinglée) des Séries ; GSAP crée son pin-spacer À L'INTÉRIEUR de ce wrapper.
+    <div className="focus-wrap">
     <section className="focus" ref={root} aria-labelledby="focus-title">
       <h2 className="sr-only" id="focus-title">Faire le point</h2>
       <div className="fc-media">
@@ -65,5 +78,6 @@ export default function Focus() {
         <i className="fc-needle" />
       </div>
     </section>
+    </div>
   )
 }

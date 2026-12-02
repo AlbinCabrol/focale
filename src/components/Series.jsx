@@ -19,16 +19,26 @@ export default function Series() {
     // Centre de la dernière photo, dans le repère de la piste (offset* ignore les transforms)
     const lastCX = () => { const c = lastCard(); return c.offsetLeft + c.offsetWidth / 2 }
     const lastCY = () => { const c = lastCard(), f = c.querySelector('.sr-frame'); return c.offsetTop + f.offsetTop + f.offsetHeight / 2 }
+    // Glissements d'entrée/sortie proportionnés à la LARGEUR (pas à la hauteur :
+    // en iPad portrait H/2 > W/2, le contenu arrivait/restait hors écran).
+    //   DI : décalage d'entrée (le titre arrive presque en place)
+    //   DO : course de freinage en sortie (la dernière photo arrive entière)
+    const DI = () => Math.min(H() / 2, W() * 0.15)
+    const DO = () => Math.min(H() / 2, W() * 0.3)
+    // Le diaphragme ne commence qu'une fois la dernière photo quasi centrée
+    // (96 % du freinage fait) : on voit la photo entière, « 05 » compris.
+    const IRIS_AT = () => 2 * DO() * 0.8
+    const exitLen = () => IRIS_AT() + H()
     // Course horizontale : elle s'arrête quand le centre de la dernière photo est
-    // à W/2 + H/2 ; la sortie le ramène ensuite au centre de l'écran en freinant.
-    const dist = () => Math.max(0, lastCX() - W() / 2 - H() / 2)
+    // à W/2 + DO ; la sortie le ramène ensuite au centre de l'écran en freinant.
+    const dist = () => Math.max(0, lastCX() - W() / 2 - DO())
 
     // Trois temps, tous pendant l'épinglage (la section ne bouge JAMAIS à la verticale) :
-    //   [0, H]            ENTRÉE   — le manifeste se soulève comme un rideau et
-    //                                découvre la section, déjà en place dessous
-    //   [H, H+dist]       HORIZONTAL, à vitesse constante (1 px par px de scroll)
-    //   [H+dist, 2H+dist] SORTIE   — la piste freine jusqu'à centrer la dernière photo
-    //                                pendant que le diaphragme se referme dessus
+    //   [0, H]                    ENTRÉE   — le manifeste se soulève comme un rideau
+    //                                        et découvre la section, déjà en place dessous
+    //   [H, H+dist]               HORIZONTAL, à vitesse constante (1 px par px de scroll)
+    //   [H+dist, H+dist+exitLen]  SORTIE   — la piste freine jusqu'à centrer la dernière
+    //                                        photo, PUIS le diaphragme se referme dessus
     // La vitesse horizontale est CONTINUE d'un bout à l'autre : 0 → 1 (entrée),
     // 1 (horizontal), 1 → 0 (sortie). Aucun arrêt ni redémarrage brusque.
     // Positions absolues calées sur l'épinglage : un déclencheur « top+=X »
@@ -41,7 +51,7 @@ export default function Series() {
       id: 'series', // utilisé par la nav pour viser la fin du rideau
       trigger: root.current,
       start: 'top top',
-      end: () => '+=' + (2 * H() + dist()),
+      end: () => '+=' + (H() + dist() + exitLen()),
       pin: true,
       anticipatePin: 1,
       invalidateOnRefresh: true,
@@ -51,8 +61,8 @@ export default function Series() {
     })
 
     // 2) ENTRÉE et SORTIE agissent sur le même calque (.sr-glide) :
-    //   entrée  x = +H/2·(1−u²)   → accélère de 0 à la vitesse du défilement
-    //   sortie  x = −H/2·(2v−v²)  → freine de la vitesse du défilement à 0
+    //   entrée  x = +DI·(1−a²), a sur les 2·DI derniers px → accélère de 0 à 1 px/px
+    //   sortie  x = −DO·(2b−b²), b sur les 2·DO premiers px → freine de 1 px/px à 0
     // Cartes : dévoilement, parallaxe et titre pilotés par leur position RÉELLE
     // à l'écran (piste + glissement d'entrée/sortie), pas par le seul défilement
     // horizontal — sinon la dernière carte, qui finit d'arriver pendant la
@@ -80,19 +90,32 @@ export default function Series() {
       }
     }
 
-    let u = 0, v = 0
+    // Rideau : le manifeste se soulève un peu plus vite que le défilement
+    // (y = −H·u², départ en douceur) → le centre de l'écran est découvert vers
+    // u ≈ 0,37 au lieu de 0,5, le texte apparaît plus tôt, toujours à moitié caché.
+    const curtain = document.querySelector('.manifesto')
+    const lift = (u) => curtain && gsap.set(curtain, { y: -H() * u * u })
+    // Avant chaque recalcul, le manifeste revient à sa place (ses propres
+    // déclencheurs se mesurent sans ce décalage) ; il est réappliqué ensuite.
+    const resetLift = () => curtain && gsap.set(curtain, { y: 0 })
+    ScrollTrigger.addEventListener('refreshInit', resetLift)
+
+    let u = 0, s = 0 // s : px parcourus dans la sortie
     const glideTo = () => {
+      const h = H(), di = DI(), dout = DO()
+      const a = clamp((u * h - (h - 2 * di)) / (2 * di))
+      const b = clamp(s / (2 * dout))
       gsap.set(glide, {
-        x: (H() / 2) * (1 - u * u) - (H() / 2) * (2 * v - v * v),
-        opacity: 0.35 + 0.65 * Math.min(1, u * 1.6),
+        x: di * (1 - a * a) - dout * (2 * b - b * b),
+        opacity: 0.35 + 0.65 * Math.min(1, u * 2.2),
       })
       paint()
     }
     ScrollTrigger.create({
       start: at(() => 0),
       end: at(H),
-      onUpdate: (self) => { u = self.progress; glideTo() },
-      onRefresh: (self) => { u = self.progress; glideTo() },
+      onUpdate: (self) => { u = self.progress; lift(u); glideTo() },
+      onRefresh: (self) => { u = self.progress; lift(u); glideTo() },
       invalidateOnRefresh: true,
     })
 
@@ -113,7 +136,7 @@ export default function Series() {
     })
 
     // 4) SORTIE : la piste freine (calque .sr-glide) et amène la dernière photo
-    // au centre pendant qu'un diaphragme hexagonal (6 lamelles) se referme en
+    // au centre, puis un diaphragme hexagonal (6 lamelles) se referme en
     // tournant SUR elle. Autour : « Faire le point », posée dessous, se découvre.
     const shut = (p) => {
       const w = W(), h = H(), cx = w / 2, cy = lastCY()
@@ -127,11 +150,16 @@ export default function Series() {
       })
       gsap.set(inner, { clipPath: p <= 0 ? 'none' : `polygon(${pts.join(',')})`, scale: 1 - 0.08 * e })
     }
+    const exit = (self) => {
+      s = self.progress * exitLen()
+      glideTo()
+      shut(clamp((s - IRIS_AT()) / H()))
+    }
     ScrollTrigger.create({
       start: at(() => H() + dist()),
-      end: at(() => 2 * H() + dist()),
-      onUpdate: (self) => { v = self.progress; glideTo(); shut(v) },
-      onRefresh: (self) => { v = self.progress; glideTo(); shut(v) },
+      end: at(() => H() + dist() + exitLen()),
+      onUpdate: exit,
+      onRefresh: exit,
       invalidateOnRefresh: true,
     })
 
@@ -140,12 +168,14 @@ export default function Series() {
       scrollTrigger: { start: at(H), end: at(() => H() + dist()), scrub: true, invalidateOnRefresh: true },
     })
 
-    // Le titre se révèle quand le rideau a découvert le centre de l'écran
+    // Le titre commence à monter dès que le rideau s'ouvre : il finit de se
+    // poser pendant que le bord du manifeste le découvre (effet à demi caché)
     gsap.from('.sr-intro .line > span', {
       ...MOTION.lines,
-      scrollTrigger: { start: at(() => H() * 0.35), invalidateOnRefresh: true },
+      scrollTrigger: { start: at(() => H() * 0.2), invalidateOnRefresh: true },
     })
 
+    return () => { ScrollTrigger.removeEventListener('refreshInit', resetLift); resetLift() }
   }, { scope: root })
 
   return (

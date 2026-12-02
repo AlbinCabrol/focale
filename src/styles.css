@@ -189,14 +189,19 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .hero-char-wrap { display: inline-block; overflow: hidden; padding: 0.06em 0.02em 0; }
 .hero-char { display: inline-block; }
 .hero-scroll {
-  position: absolute; z-index: 2; right: var(--pad); top: 50%;
+  /* toujours AU-DESSUS du titre (hauteur du titre ≈ 0,86 × 27vw), jamais collé à ses lettres */
+  position: absolute; z-index: 2; right: var(--pad); bottom: calc(var(--pad) + 22px + 23.2vw + 32px);
   writing-mode: vertical-rl; display: flex; align-items: center; gap: 12px;
 }
 .hero-scroll span { width: 1px; height: 60px; background: var(--fg); transform-origin: top; animation: scrollLine 2s var(--ease) infinite; }
 @keyframes scrollLine { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
 
 /* ───────────── Manifeste ───────────── */
-.manifesto { padding: 28vh var(--pad) 30vh; position: relative; }
+.manifesto {
+  padding: 28vh var(--pad) 30vh; position: relative;
+  /* rideau : passe au-dessus des Séries (glissées dessous) et les découvre en montant */
+  z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line);
+}
 .mf-label { display: flex; gap: 24px; margin-bottom: 6vh; overflow: hidden; color: var(--mute); }
 .mf-label > span { display: inline-block; }
 .mf-text {
@@ -212,15 +217,16 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .mf-img img { width: 1.7em; height: 100%; object-fit: cover; }
 
 /* ───────────── Séries ───────────── */
-.series { position: relative; height: 100vh; height: 100svh; overflow: hidden; overflow: clip visible; background: var(--bg); }
-/* overflow-y visible : pendant le virage d’entrée, le contenu dépasse brièvement au-dessus de la section */
+/* Les Séries sont glissées sous la fin du manifeste (voir Series.jsx) */
+.series-wrap { position: relative; z-index: 1; margin-top: -100vh; margin-top: -100svh; }
+.series { position: relative; height: 100vh; height: 100svh; overflow: hidden; } /* fond transparent : « Faire le point » apparaît autour du diaphragme */
 .sr-track {
   display: flex; align-items: center; gap: 8vw;
   height: 100%; width: max-content; padding: 0 var(--pad);
   will-change: transform;
 }
 .sr-intro { flex-shrink: 0; width: min(46vw, 760px); display: flex; flex-direction: column; gap: 4vh; }
-.sr-intro h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(64px, 9.5vw, 180px); line-height: 0.88; letter-spacing: -0.03em; }
+.sr-intro h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(56px, min(9.5vw, 15svh), 180px); line-height: 0.88; letter-spacing: -0.03em; }
 .sr-intro .mono { color: var(--mute); }
 
 .sr-card { position: relative; flex-shrink: 0; display: flex; flex-direction: column; gap: 18px; }
@@ -240,15 +246,10 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .sr-meta h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 3.2vw, 56px); line-height: 1; letter-spacing: -0.01em; }
 .sr-meta .mono { text-align: right; color: var(--mute); }
 .sr-end { width: 10vw; flex-shrink: 0; }
-/* Recul des séries pendant que « Faire le point » glisse par-dessus */
-.sr-glide { position: absolute; inset: 0; will-change: transform; }
-.sr-inner { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
-/* « Faire le point » recouvre la fin épinglée des Séries (voir Series.jsx) */
-.focus-wrap {
-  position: relative; z-index: 2;
-  margin-top: -100vh; margin-top: -100svh;
-  box-shadow: 0 -40px 80px rgba(0, 0, 0, 0.55);
-}
+/* .sr-inner : fond des Séries (un ton au-dessus du noir, pour lire le rideau) + diaphragme de sortie */
+.sr-inner { position: absolute; inset: 0; background: var(--bg-2); transform-origin: 50% 50%; will-change: transform, clip-path; }
+/* .sr-glide : glissement d’entrée (accélération vers la vitesse du défilement horizontal) */
+.sr-glide { position: absolute; inset: 0; will-change: transform, opacity; }
 .sr-progress { position: absolute; left: var(--pad); right: var(--pad); top: calc(var(--pad) * 2 + 40px); height: 1px; background: var(--line); }
 .sr-progress i { position: absolute; inset: 0; background: var(--fg); transform-origin: left; transform: scaleX(0); }
 /* Paysage : le numéro (02, 04) des cartes hautes dépassait au-dessus du cadre et
@@ -260,8 +261,23 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
   .sr-card:nth-of-type(even) { margin-top: max(13vh, var(--sr-top)); }
   .sr-card.is-p:nth-of-type(even) .sr-frame { height: min(70svh, 75vw, calc(100svh - var(--sr-top) - 160px)); }
 }
+/* Paysage très peu haut (téléphone couché) : numéros plus petits et cadres bornés
+   pour que les numéros des cartes ne passent jamais sous le logo / le menu. */
+@media (orientation: landscape) and (max-height: 560px) {
+  /* le hero tient dans l'écran (pas de min-height) et le titre reste au-dessus du HUD */
+  .hero { min-height: 0; }
+  .hero-title { font-size: min(27vw, 48svh); }
+  .series { --sr-num: 44px; }
+  .sr-card.is-l .sr-frame, .sr-card.is-p .sr-frame, .sr-card.is-p:nth-of-type(even) .sr-frame {
+    height: calc(100svh - var(--sr-top) - 12vh - 96px);
+  }
+  .sr-card:nth-of-type(odd) { margin-bottom: 12vh; }
+}
 
 /* ───────────── Focus ───────────── */
+/* Posée SOUS la fin des Séries (−2 écrans, z-index inférieur) : épinglée dès le
+   début du diaphragme, elle se fait découvrir autour de l’hexagone qui se ferme. */
+.focus-wrap { position: relative; z-index: 0; margin-top: -200vh; margin-top: -200svh; }
 .focus { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: var(--bg); }
 .fc-media { position: absolute; inset: 0; overflow: hidden; }
 .fc-media img { width: 100%; height: 100%; object-fit: cover; will-change: transform, filter; }
@@ -485,6 +501,8 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 @media (prefers-reduced-motion: reduce) {
   .grain, .hud-rec, .hero-scroll span { animation: none; }
 }
+/* Écrans peu hauts : pas la place pour l’indicateur entre le haut du hero et le titre */
+@media (max-height: 620px) { .hero-scroll { display: none; } }
 
 /* Texte réservé aux lecteurs d'écran (titres de section invisibles) */
 .sr-only {

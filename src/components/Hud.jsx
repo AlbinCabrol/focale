@@ -13,12 +13,14 @@ export default function Hud({ ready }) {
 
   useEffect(() => {
     const lenis = getLenis()
+    // N'écrit dans le DOM que ce qui change (le texte change rarement, la barre souvent)
+    const set = (el, v) => { if (el.textContent !== v) el.textContent = v }
     const update = ({ progress, velocity }) => {
       const p = progress || 0
-      mm.current.textContent = `${Math.round(24 + p * 176)}mm`
-      sp.current.textContent = SPEEDS[Math.min(SPEEDS.length - 1, Math.floor(Math.abs(velocity) / 6))]
-      ap.current.textContent = APERTURES[Math.min(APERTURES.length - 1, Math.floor(p * APERTURES.length))]
-      pose.current.textContent = String(1 + Math.floor(p * 35)).padStart(2, '0')
+      set(mm.current, `${Math.round(24 + p * 176)}mm`)
+      set(sp.current, SPEEDS[Math.min(SPEEDS.length - 1, Math.floor(Math.abs(velocity) / 6))])
+      set(ap.current, APERTURES[Math.min(APERTURES.length - 1, Math.floor(p * APERTURES.length))])
+      set(pose.current, String(1 + Math.floor(p * 35)).padStart(2, '0'))
       bar.current.style.transform = `scaleX(${p})`
     }
     lenis.on('scroll', update)

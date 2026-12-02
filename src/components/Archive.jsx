@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { gsap, useGSAP, getLenis, ScrollTrigger } from '../lib/smooth'
+import { gsap, useGSAP, getLenis, ScrollTrigger, MOTION } from '../lib/smooth'
 import { archive } from '../data/photos'
 
 // Grille en 3 colonnes qui défilent à vitesses différentes,
@@ -33,7 +33,7 @@ export default function Archive() {
 
   useGSAP(() => {
     gsap.from('.ar-head .line > span', {
-      yPercent: 110, duration: 1.4, stagger: 0.08, ease: 'expo.out',
+      ...MOTION.lines,
       scrollTrigger: { trigger: '.ar-head', start: 'top 80%' },
     })
     gsap.to('.ar-col:nth-child(2)', { yPercent: ncols === 3 ? -14 : -8, ease: 'none',
@@ -42,11 +42,11 @@ export default function Archive() {
       scrollTrigger: { trigger: '.ar-grid', start: 'top bottom', end: 'bottom top', scrub: true } })
     gsap.utils.toArray('.ar-item').forEach((it) => {
       gsap.fromTo(it.querySelector('.ar-frame'), { clipPath: 'inset(100% 0% 0% 0%)' }, {
-        clipPath: 'inset(0% 0% 0% 0%)', duration: 1.4, ease: 'expo.out',
+        clipPath: 'inset(0% 0% 0% 0%)', ...MOTION.image,
         scrollTrigger: { trigger: it, start: 'top 92%' },
       })
       gsap.fromTo(it.querySelector('img'), { scale: 1.4 }, {
-        scale: 1, duration: 1.8, ease: 'expo.out',
+        scale: 1, ...MOTION.imageZoom,
         scrollTrigger: { trigger: it, start: 'top 92%' },
       })
     })

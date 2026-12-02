@@ -16,10 +16,11 @@ export default function Cursor() {
     const rx = gsap.quickTo(ring.current, 'x', { duration: 0.55, ease: 'power3' })
     const ry = gsap.quickTo(ring.current, 'y', { duration: 0.55, ease: 'power3' })
     let current = null
+    let shown = false // n'anime l'apparition qu'une fois (pas un tween par mouvement de souris)
 
     const move = (e) => {
       dx(e.clientX); dy(e.clientY); rx(e.clientX); ry(e.clientY)
-      gsap.to([dot.current, ring.current], { opacity: 1, duration: 0.3, overwrite: 'auto' })
+      if (!shown) { shown = true; gsap.to([dot.current, ring.current], { opacity: 1, duration: 0.3, overwrite: 'auto' }) }
       const t = e.target.closest?.('[data-cursor], a, button')
       const text = t?.dataset?.cursor ?? (t ? '' : null)
       if (text === current) return
@@ -28,7 +29,7 @@ export default function Cursor() {
       ring.current.classList.toggle('is-label', !!text)
       ring.current.classList.toggle('is-link', text === '')
     }
-    const leave = () => gsap.to([dot.current, ring.current], { opacity: 0, duration: 0.3 })
+    const leave = () => { shown = false; gsap.to([dot.current, ring.current], { opacity: 0, duration: 0.3, overwrite: 'auto' }) }
     window.addEventListener('pointermove', move)
     document.addEventListener('pointerleave', leave)
     return () => {

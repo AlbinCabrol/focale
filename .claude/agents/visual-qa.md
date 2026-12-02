@@ -29,6 +29,7 @@ Tu es directeur artistique et intégrateur pixel-perfect. Ta mission : **zéro c
 - Respecte la direction artistique (sombre, éditoriale, grands titres serif) : tu harmonises, tu ne redessines pas.
 
 ## Méthode
+- **Commence par le scanner du projet** (`qa/overlap-scan.js`) : dans ton onglet, `const { scan } = await import('/qa/overlap-scan.js'); await scan({ steps: 140 })`. Il parcourt toute la page au format courant, amène chaque animation à son état posé et liste texte ∩ texte, texte ∩ ligne, texte ∩ nav/HUD (contenu à l'arrêt) et texte coupé par le bord — en tenant compte de l'encre réelle des lettres et de ce qui recouvre quoi. Objectif : `0` sur chaque format. Il fonctionne même onglet masqué. Complète-le par des captures : il ne voit pas les bords de masques (clip-path) qui coupent un mot.
 - Le serveur de dev tourne (`mcp__Claude_Browser__preview_list`, sinon `preview_start` nom `focale`). **Ouvre ton propre onglet** via `mcp__Claude_Browser__tabs_create` et passe ce `tabId` à CHAQUE appel (y compris `resize_window`). Réinitialise la taille de ton onglet à la fin.
 - Écris un script de détection (injecté via `javascript_tool`) qui, pour un format donné, scrolle toute la page et liste les débordements / textes tronqués avec leur sélecteur. Lance-le sur chaque format avant et après tes corrections.
 - Prends des captures des zones corrigées pour confirmer à l'œil.

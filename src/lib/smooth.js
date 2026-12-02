@@ -13,6 +13,17 @@ ScrollTrigger.config({ ignoreMobileResize: true })
 // Débogage (dev uniquement, retiré de la build) : piloter/mesurer les animations depuis la console
 if (import.meta.env.DEV) Object.assign(window, { gsap, ScrollTrigger })
 
+// ── Langage de mouvement commun ──────────────────────────────
+// Toutes les révélations du site partagent les mêmes amplitudes, durées et
+// courbes : le rythme est identique d'une section à l'autre.
+export const MOTION = {
+  // lignes de texte qui montent derrière leur masque (.line > span, SplitText)
+  lines: { yPercent: 110, duration: 1.3, stagger: 0.08, ease: 'expo.out' },
+  // images qui se dévoilent de bas en haut, puis se posent en dézoomant
+  image: { duration: 1.4, ease: 'expo.out' },
+  imageZoom: { duration: 1.8, ease: 'expo.out' },
+}
+
 export const isTouch =() => window.matchMedia('(hover: none)').matches
 export const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 

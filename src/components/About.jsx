@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { gsap, useGSAP, SplitText } from '../lib/smooth'
+import { gsap, useGSAP, SplitText, MOTION } from '../lib/smooth'
 import { portrait } from '../data/photos'
 
 const STATS = [
@@ -12,8 +12,8 @@ export default function About() {
   const root = useRef()
 
   useGSAP(() => {
-    gsap.fromTo('.ab-frame', { clipPath: 'inset(0% 0% 100% 0%)' }, {
-      clipPath: 'inset(0% 0% 0% 0%)', duration: 1.6, ease: 'expo.inOut',
+    gsap.fromTo('.ab-frame', { clipPath: 'inset(100% 0% 0% 0%)' }, {
+      clipPath: 'inset(0% 0% 0% 0%)', ...MOTION.image,
       scrollTrigger: { trigger: '.ab-frame', start: 'top 80%' },
     })
     gsap.fromTo('.ab-frame img', { scale: 1.5 }, {
@@ -24,7 +24,7 @@ export default function About() {
     SplitText.create('.ab-text p', {
       type: 'lines', mask: 'lines', autoSplit: true,
       onSplit: (self) => gsap.from(self.lines, {
-        yPercent: 105, duration: 1.2, stagger: 0.07, ease: 'expo.out',
+        ...MOTION.lines,
         scrollTrigger: { trigger: '.ab-text', start: 'top 75%' },
       }),
     })

@@ -32,3 +32,16 @@ npm run dev
 
 Chaque push sur `main` déclenche `.github/workflows/deploy.yml`, qui construit le site
 et le publie sur GitHub Pages (Settings → Pages → Source : **GitHub Actions**).
+
+## Contrôle qualité (dev)
+
+`qa/overlap-scan.js` détecte les chevauchements visuels (texte sur texte, texte sur une ligne,
+texte sous la nav/le HUD à l'arrêt, texte coupé par le bord) sur toute la page, animations posées.
+Site lancé en local, dans la console du navigateur :
+
+```js
+const { scan } = await import('/qa/overlap-scan.js')
+await scan()   // → { format, problemes: [...] }
+```
+
+En développement, `gsap` et `ScrollTrigger` sont aussi exposés dans la console (pas en production).

@@ -24,10 +24,10 @@ export const preloader = [ph(1015, 'p'), ph(1036, 'p'), ph(1043, 'p'), ph(1047, 
 export const manifestoImages = [ph(1021, 'l'), ph(1053, 'l'), ph(1056, 'l')]
 
 export const series = [
-  { ...ph(1015, 'l'), title: 'Lumière du Nord', place: 'Norvège', year: '2018 — 2021', count: 24 },
-  { ...ph(1047, 'p'), title: 'Silences urbains', place: 'Paris · Lisbonne', year: '2012 — 2024', count: 38 },
+  { ...ph(1015, 'l'), title: 'Lumière du Nord', place: 'Norvège', year: '2018 — 2021', count: 24 },
+  { ...ph(1047, 'p'), title: 'Silences urbains', place: 'Paris · Lisbonne', year: '2012 — 2024', count: 38 },
   { ...ph(1039, 'l'), title: 'Eaux vives', place: 'Islande', year: '2016', count: 17 },
-  { ...ph(1027, 'p'), title: 'Portraits', place: 'Atelier', year: '1998 — 2025', count: 52 },
+  { ...ph(1027, 'p'), title: 'Portraits', place: 'Atelier', year: '1998 — 2025', count: 52 },
   { ...ph(1036, 'l'), title: 'Hiver blanc', place: 'Alpes', year: '2022', count: 21 },
 ]
 

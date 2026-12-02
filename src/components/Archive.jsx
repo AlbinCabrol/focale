@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { gsap, useGSAP, getLenis } from '../lib/smooth'
+import { gsap, useGSAP, getLenis, ScrollTrigger } from '../lib/smooth'
 import { archive } from '../data/photos'
 
 // Grille en 3 colonnes qui défilent à vitesses différentes,
@@ -15,10 +15,19 @@ export default function Archive() {
   useEffect(() => {
     const mq = window.matchMedia(query)
     const on = () => setNcols(mq.matches ? 3 : 2)
+    // 'change' + resize/orientationchange en filet de sécurité (certains
+    // navigateurs n'émettent pas 'change' de façon fiable à la rotation)
     mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
+    window.addEventListener('resize', on)
+    window.addEventListener('orientationchange', on)
+    return () => {
+      mq.removeEventListener('change', on)
+      window.removeEventListener('resize', on)
+      window.removeEventListener('orientationchange', on)
+    }
   }, [])
 
+  const gridBuilt = useRef(false)
   const cols = Array.from({ length: ncols }, () => [])
   archive.forEach((p, i) => cols[i % ncols].push({ ...p, i }))
 
@@ -41,6 +50,10 @@ export default function Archive() {
         scrollTrigger: { trigger: it, start: 'top 92%' },
       })
     })
+    // Rotation iPad : la grille passe de 3 à 2 colonnes (hauteur différente) →
+    // les déclencheurs situés plus bas (À propos, pied de page) doivent être recalculés.
+    if (gridBuilt.current) ScrollTrigger.refresh()
+    gridBuilt.current = true
   }, { scope: root, dependencies: [ncols], revertOnUpdate: true })
 
   // Position finale de l'image dans la visionneuse (s'adapte à l'orientation)
@@ -55,20 +68,29 @@ export default function Archive() {
     return { left: (innerWidth - w) / 2, top: 70 + (maxH - h) / 2, width: w, height: h }
   }
 
+  // Technique FLIP : l'image est posée une fois à sa taille finale, puis on
+  // n'anime que transform (x/y/scale) → composité GPU, aucun reflow par frame.
+  // flip(r, t) = transform qui ramène la boîte finale t sur le rectangle r.
+  const flip = (r, t) => ({
+    x: r.left - t.left, y: r.top - t.top, scaleX: r.width / t.width, scaleY: r.height / t.height,
+  })
+  const IDENTITY = { x: 0, y: 0, scaleX: 1, scaleY: 1 }
+
   // Animation de la visionneuse : de la vignette vers le plein écran
   useGSAP(() => {
     if (!active) return
     const p = archive[active.index]
     const r = active.el.getBoundingClientRect()
+    const t = target(p)
+    gsap.set('.lb-img', { ...t, transformOrigin: '0 0' })
     const tl = gsap.timeline()
     if (active.step) {
       // Navigation suivante/précédente : fondu + léger glissement
-      tl.fromTo('.lb-img', { ...target(p), opacity: 0, x: active.step * 40 },
+      tl.fromTo('.lb-img', { ...IDENTITY, opacity: 0, x: active.step * 40 },
         { opacity: 1, x: 0, duration: 0.7, ease: 'expo.out' })
         .from('.lb-meta .line > span', { yPercent: 110, stagger: 0.04, duration: 0.7, ease: 'expo.out' }, 0.1)
     } else tl.fromTo('.lb-bg', { opacity: 0 }, { opacity: 1, duration: 0.6 })
-      .fromTo('.lb-img', { left: r.left, top: r.top, width: r.width, height: r.height },
-        { ...target(p), duration: 1.1, ease: 'expo.inOut' }, 0)
+      .fromTo('.lb-img', flip(r, t), { ...IDENTITY, duration: 1.1, ease: 'expo.inOut' }, 0)
       .from('.lb-meta .line > span', { yPercent: 110, stagger: 0.05, duration: 0.9, ease: 'expo.out' }, 0.7)
   }, { scope: lb, dependencies: [active] })
 
@@ -77,7 +99,7 @@ export default function Archive() {
     if (!active) return
     const p = archive[active.index]
     // Rotation de l'iPad / redimensionnement : on recadre sans animation
-    const onResize = () => gsap.set('.lb-img', target(p))
+    const onResize = () => gsap.set('.lb-img', { ...target(p), ...IDENTITY })
     // Clavier
     const onKey = (e) => {
       if (e.key === 'Escape') close()
@@ -111,6 +133,17 @@ export default function Archive() {
     }
   }, [active])
 
+  // Accessibilité : le focus entre dans la visionneuse à l'ouverture
+  // et revient sur la vignette d'origine à la fermeture.
+  const isOpen = !!active
+  const returnFocus = useRef(null)
+  useEffect(() => {
+    if (!isOpen) return
+    returnFocus.current = document.activeElement
+    lb.current?.focus({ preventScroll: true })
+    return () => returnFocus.current?.focus?.({ preventScroll: true })
+  }, [isOpen])
+
   const open = (i, e) => {
     getLenis().stop()
     setActive({ index: i, el: e.currentTarget.querySelector('.ar-frame') })
@@ -121,9 +154,13 @@ export default function Archive() {
     if (closing.current || !active) return
     closing.current = true
     const r = active.el.getBoundingClientRect()
+    // La boîte (left/top/width/height) est déjà la cible : on repart du
+    // transform courant (fermeture possible en pleine ouverture, sans saut).
+    const t = target(archive[active.index])
+    gsap.killTweensOf('.lb-img')
     gsap.timeline({ onComplete: () => { closing.current = false; setActive(null); getLenis().start() } })
       .to('.lb-meta', { opacity: 0, duration: 0.3 })
-      .to('.lb-img', { left: r.left, top: r.top, width: r.width, height: r.height, duration: 0.9, ease: 'expo.inOut' }, 0)
+      .to('.lb-img', { ...flip(r, t), duration: 0.9, ease: 'expo.inOut' }, 0)
       .to('.lb-bg', { opacity: 0, duration: 0.5 }, 0.4)
   }
 
@@ -137,12 +174,13 @@ export default function Archive() {
   const cur = active && archive[active.index]
 
   return (
-    <section className="archive" id="archive" ref={root}>
+    <section className="archive" id="archive" ref={root} aria-labelledby="archive-title">
       <div className="ar-head">
-        <span className="mono line"><span>(04) — Archive</span></span>
-        <h2>
-          <span className="line"><span>Archive</span></span>
-          <span className="line"><span><em>choisie</em><sup>{archive.length}</sup></span></span>
+        <span className="mono line" aria-hidden="true"><span>(04) — Archive</span></span>
+        <h2 id="archive-title">
+          <span className="sr-only">Archive choisie — {archive.length} photographies</span>
+          <span className="line" aria-hidden="true"><span>Archive</span></span>
+          <span className="line" aria-hidden="true"><span><em>choisie</em><sup>{archive.length}</sup></span></span>
         </h2>
       </div>
 
@@ -150,7 +188,15 @@ export default function Archive() {
         {cols.map((col, c) => (
           <div className="ar-col" key={c}>
             {col.map((p) => (
-              <figure className="ar-item" key={p.i} data-i={p.i} data-cursor="Voir" onClick={(e) => open(p.i, e)}>
+              <figure
+                className="ar-item" key={p.i} data-i={p.i} data-cursor="Voir"
+                role="button" tabIndex={0} aria-haspopup="dialog"
+                aria-label={`Voir « ${p.title} » (${p.year}) en grand`}
+                onClick={(e) => open(p.i, e)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(p.i, e) }
+                }}
+              >
                 <div className="ar-frame" style={{ aspectRatio: `${p.w} / ${p.h}` }}>
                   <img src={p.src} alt={p.title} loading="lazy" />
                 </div>
@@ -165,19 +211,24 @@ export default function Archive() {
         ))}
       </div>
 
-      <div className={`lb${cur ? ' is-open' : ''}`} ref={lb}>
+      <div
+        className={`lb${cur ? ' is-open' : ''}`} ref={lb} tabIndex={-1}
+        role={cur ? 'dialog' : undefined}
+        aria-modal={cur ? 'true' : undefined}
+        aria-labelledby={cur ? 'lb-title' : undefined}
+      >
         {cur && (
           <>
             <div className="lb-bg" onClick={close} data-cursor="Fermer" />
             <img className="lb-img" src={cur.src} alt={cur.title} onClick={close} data-cursor="Fermer" />
             <div className="lb-meta mono" key={active.index}>
               <span className="line"><span>{String(active.index + 1).padStart(3, '0')} / {String(archive.length).padStart(3, '0')}</span></span>
-              <span className="line"><span className="lb-title">{cur.title}</span></span>
-              <span className="line"><span>{cur.place}, {cur.year} — {cur.exif}</span></span>
+              <span className="line"><span className="lb-title" id="lb-title">{cur.title}</span></span>
+              <span className="line"><span>{cur.place}, {cur.year}&nbsp;— {cur.exif}</span></span>
               <span className="lb-nav">
-                <button onClick={() => step(-1)}>← Préc.</button>
-                <button onClick={close}>Fermer</button>
-                <button onClick={() => step(1)}>Suiv. →</button>
+                <button type="button" aria-label="Photo précédente" onClick={() => step(-1)}>← Préc.</button>
+                <button type="button" onClick={close}>Fermer</button>
+                <button type="button" aria-label="Photo suivante" onClick={() => step(1)}>Suiv. →</button>
               </span>
             </div>
           </>

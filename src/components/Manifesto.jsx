@@ -14,11 +14,14 @@ export default function Manifesto() {
       opacity: 1, stagger: 0.1, ease: 'none',
       scrollTrigger: { trigger: '.mf-text', start: 'top 80%', end: 'bottom 45%', scrub: true },
     })
+    // Les pastilles gardent leur largeur finale (aucun reflow du texte, donc
+    // aucune dérive des sections épinglées plus bas) : on ouvre un masque
+    // depuis le centre et l'image se pose en dézoomant.
     gsap.utils.toArray('.mf-img').forEach((el) => {
-      gsap.fromTo(el, { width: 0 }, {
-        width: '1.7em', ease: 'power2.out',
-        scrollTrigger: { trigger: el, start: 'top 85%', end: 'top 55%', scrub: true },
-      })
+      const st = { trigger: el, start: 'top 85%', end: 'top 55%', scrub: true }
+      gsap.fromTo(el, { clipPath: 'inset(0% 50% 0% 50% round 999px)' },
+        { clipPath: 'inset(0% 0% 0% 0% round 999px)', ease: 'power2.out', scrollTrigger: st })
+      gsap.fromTo(el.querySelector('img'), { scale: 1.5 }, { scale: 1, ease: 'power2.out', scrollTrigger: st })
     })
     gsap.from('.mf-label > *', {
       yPercent: 100, duration: 1, stagger: 0.1, ease: 'expo.out',
@@ -29,8 +32,9 @@ export default function Manifesto() {
   const tokens = TEXT.split(' ')
 
   return (
-    <section className="manifesto" ref={root}>
-      <div className="mf-label mono">
+    <section className="manifesto" ref={root} aria-labelledby="manifeste-title">
+      <h2 className="sr-only" id="manifeste-title">Manifeste</h2>
+      <div className="mf-label mono" aria-hidden="true">
         <span>(01)</span><span>Manifeste</span>
       </div>
       <p className="mf-text">

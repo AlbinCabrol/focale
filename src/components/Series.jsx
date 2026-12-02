@@ -20,6 +20,9 @@ export default function Series() {
         scrub: 1,
         invalidateOnRefresh: true,
         anticipatePin: 1,
+        // Les deux pins (Séries puis Focus) sont recalculés en premier, dans
+        // l'ordre du DOM, même quand Focus est recréé à la rotation de l'iPad.
+        refreshPriority: 2,
       },
     })
 
@@ -50,21 +53,22 @@ export default function Series() {
   }, { scope: root })
 
   return (
-    <section className="series" id="series" ref={root}>
+    <section className="series" id="series" ref={root} aria-labelledby="series-title">
       <div className="sr-track" ref={track}>
         <div className="sr-intro">
-          <span className="mono line"><span>(02) — Séries</span></span>
-          <h2>
-            <span className="line"><span>Cinq</span></span>
-            <span className="line"><span><em>regards,</em></span></span>
-            <span className="line"><span>un monde.</span></span>
+          <span className="mono line" aria-hidden="true"><span>(02) — Séries</span></span>
+          <h2 id="series-title">
+            <span className="sr-only">Séries — cinq regards, un monde.</span>
+            <span className="line" aria-hidden="true"><span>Cinq</span></span>
+            <span className="line" aria-hidden="true"><span><em>regards,</em></span></span>
+            <span className="line" aria-hidden="true"><span>un monde.</span></span>
           </h2>
-          <span className="mono line"><span>Faites défiler →</span></span>
+          <span className="mono line" aria-hidden="true"><span>Faites défiler →</span></span>
         </div>
 
         {series.map((s, i) => (
           <article className={`sr-card ${s.h > s.w ? 'is-p' : 'is-l'}`} key={i} data-cursor="Découvrir">
-            <div className="sr-num">{String(i + 1).padStart(2, '0')}</div>
+            <div className="sr-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</div>
             <div className="sr-frame" style={{ aspectRatio: `${s.w} / ${s.h}` }}>
               <img src={s.src} alt={s.title} loading="lazy" />
             </div>

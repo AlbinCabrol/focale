@@ -15,30 +15,44 @@ export default function Focus() {
     const mm = gsap.matchMedia()
     mm.add({ portrait: '(orientation: portrait)', landscape: '(orientation: landscape)' }, (ctx) => {
       const { portrait } = ctx.conditions
+      const ring = root.current.querySelector('.fc-ring')
       const tl = gsap.timeline({
-        scrollTrigger: { trigger: root.current, start: 'top top', end: '+=180%', pin: true, scrub: 1 },
+        scrollTrigger: {
+          trigger: root.current, start: 'top top', end: '+=180%', pin: true, scrub: 1,
+          anticipatePin: 1, invalidateOnRefresh: true,
+          // recréé à chaque rotation (matchMedia) : priorité pour être recalculé
+          // avant les déclencheurs situés plus bas (Archive, À propos…), après Séries.
+          refreshPriority: 1,
+        },
       })
       tl.fromTo('.fc-media',
         { clipPath: portrait ? 'inset(34% 22% 34% 22% round 6px)' : 'inset(30% 37% 30% 37% round 6px)' },
         { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'power2.inOut', duration: 1 }, 0)
-        .fromTo('.fc-media img', { scale: 1.5, filter: 'blur(22px)' },
-          { scale: 1, filter: 'blur(0px)', ease: 'power2.inOut', duration: 1 }, 0)
+        // Flou → net sans animer filter (très coûteux en plein écran sur iPad) :
+        // une copie floutée une fois pour toutes s'efface en fondu (opacity,
+        // composité GPU) pendant que l'ensemble dézoome (transform).
+        .fromTo('.fc-zoom', { scale: 1.5 }, { scale: 1, ease: 'power2.inOut', duration: 1 }, 0)
+        .fromTo('.fc-blur', { opacity: 1 }, { opacity: 0, ease: 'power2.inOut', duration: 0.9 }, 0)
         .to('.fc-l', portrait ? { yPercent: -260, ease: 'power2.in', duration: 0.8 } : { xPercent: -140, ease: 'power2.in', duration: 0.8 }, 0)
         .to('.fc-r', portrait ? { yPercent: 260, ease: 'power2.in', duration: 0.8 } : { xPercent: 140, ease: 'power2.in', duration: 0.8 }, 0)
-        .fromTo('.fc-needle', { left: '0%' }, { left: '100%', ease: 'power2.inOut', duration: 1 }, 0)
+        .fromTo('.fc-needle', { x: 0 }, { x: () => ring.clientWidth, ease: 'power2.inOut', duration: 1 }, 0)
         .from('.fc-cap > *', { yPercent: 120, opacity: 0, stagger: 0.05, duration: 0.25 }, 0.85)
         .to({}, { duration: 0.3 })
     })
   }, { scope: root })
 
   return (
-    <section className="focus" ref={root}>
+    <section className="focus" ref={root} aria-labelledby="focus-title">
+      <h2 className="sr-only" id="focus-title">Faire le point</h2>
       <div className="fc-media">
-        <img src={focus.src} alt={`${focus.title}, ${focus.place}`} loading="lazy" />
+        <div className="fc-zoom">
+          <img src={focus.src} alt={`${focus.title}, ${focus.place}`} loading="lazy" />
+          <img className="fc-blur" src={focus.src} alt="" aria-hidden="true" loading="lazy" />
+        </div>
         <div className="fc-shade" />
       </div>
-      <h2 className="fc-l">Faire</h2>
-      <h2 className="fc-r"><em>le point</em></h2>
+      <div className="fc-l" aria-hidden="true">Faire</div>
+      <div className="fc-r" aria-hidden="true"><em>le point</em></div>
 
       <div className="fc-cap">
         <span className="mono">(03) — Image</span>

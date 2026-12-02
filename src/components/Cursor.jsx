@@ -39,8 +39,8 @@ export default function Cursor() {
 
   return (
     <>
-      <div className="cursor-ring" ref={ring}><span ref={label} /></div>
-      <div className="cursor-dot" ref={dot} />
+      <div className="cursor-ring" ref={ring} aria-hidden="true"><span ref={label} /></div>
+      <div className="cursor-dot" ref={dot} aria-hidden="true" />
     </>
   )
 }

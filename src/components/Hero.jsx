@@ -52,7 +52,7 @@ export default function Hero({ ready }) {
   }, [])
 
   return (
-    <section className="hero" id="top" ref={root}>
+    <section className="hero" id="top" ref={root} aria-labelledby="hero-title">
       <div className="hero-media">
         <div className="hero-parallax">
           <img src={hero.src} alt={`${hero.title}, ${hero.place}`} />
@@ -68,20 +68,21 @@ export default function Hero({ ready }) {
       <div className="hero-top">
         <p className="hero-fade mono">Photographies<br />argentiques &amp; numériques</p>
         <p className="hero-fade hero-lede">
-          Faire le point sur ce qui <em>passe</em> — et le garder.
+          Faire le point sur ce qui <em>passe</em>&nbsp;— et le garder.
         </p>
         <p className="hero-fade mono right">{hero.title}, {hero.place}<br />{hero.year}</p>
       </div>
 
-      <h2 className="hero-title" aria-label="Focale">
+      <h1 className="hero-title" id="hero-title">
+        <span className="sr-only">Focale — photographies argentiques et numériques</span>
         {LETTERS.map((l, i) => (
-          <span className="hero-char-wrap" key={i}>
+          <span className="hero-char-wrap" key={i} aria-hidden="true">
             <span className={`hero-char${i === 2 ? ' it' : ''}`}>{l}</span>
           </span>
         ))}
-      </h2>
+      </h1>
 
-      <div className="hero-fade hero-scroll mono">Défiler <span /></div>
+      <div className="hero-fade hero-scroll mono" aria-hidden="true">Défiler <span /></div>
     </section>
   )
 }

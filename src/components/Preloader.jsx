@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { gsap, useGSAP } from '../lib/smooth'
+import { gsap, useGSAP, reduceMotion } from '../lib/smooth'
 import { preloader } from '../data/photos'
 
 // Intro : les images défilent comme des poses, le mot « Focale » passe
@@ -29,11 +29,26 @@ export default function Preloader({ onReveal }) {
       })
 
       tl.to('.pl-ring', { rotate: 180, transformOrigin: '50% 50%', duration: 2.8, ease: 'power2.inOut' }, 0)
-      tl.to('.pl-content', { opacity: 0, duration: 0.5, ease: 'power2.in' }, '+=0.15')
+
+      // L'obturateur ne s'ouvre que lorsque l'image du hero est décodée
+      // (sinon on révèle un cadre vide), avec un plafond de 6 s depuis le début.
+      let heroOk = false
+      const heroImg = document.querySelector('.hero-parallax img')
+      const decoded = heroImg?.decode ? heroImg.decode().catch(() => {}) : Promise.resolve()
+      Promise.race([decoded, new Promise((r) => setTimeout(r, 6000))]).then(() => {
+        heroOk = true
+        if (tl.paused()) tl.play()
+      })
+      tl.add(() => { if (!heroOk) tl.pause() }, '+=0.15')
+
+      tl.to('.pl-content', { opacity: 0, duration: 0.5, ease: 'power2.in' }, '>')
       tl.add(() => onReveal?.(), '-=0.1')
       tl.to('.pl-panel.top', { yPercent: -100, duration: 1.2, ease: 'expo.inOut' }, '<')
       tl.to('.pl-panel.bot', { yPercent: 100, duration: 1.2, ease: 'expo.inOut' }, '<')
       tl.set(root.current, { display: 'none' })
+
+      // Mouvement réduit : même séquence, en accéléré.
+      if (reduceMotion()) tl.timeScale(2.5)
     },
     { scope: root }
   )
@@ -56,7 +71,7 @@ export default function Preloader({ onReveal }) {
             ))}
           </svg>
         </div>
-        <h1 className="pl-word">Focale</h1>
+        <div className="pl-word">Focale</div>
         <div className="pl-foot">
           <span className="mono">Mise au point</span>
           <span className="pl-num" ref={num}>000</span>

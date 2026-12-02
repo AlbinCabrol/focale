@@ -30,7 +30,7 @@ export default function Hud({ ready }) {
   }, [ready])
 
   return (
-    <div className="hud mono" ref={root} style={{ opacity: 0 }}>
+    <div className="hud mono" ref={root} style={{ opacity: 0 }} aria-hidden="true">
       <div className="hud-l">
         <span className="hud-rec" /> <span ref={mm}>24mm</span>
         <span ref={ap}>f/1.8</span>

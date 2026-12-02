@@ -38,9 +38,10 @@ export default function About() {
   }, { scope: root })
 
   return (
-    <section className="about" id="about" ref={root}>
+    <section className="about" id="about" ref={root} aria-labelledby="about-title">
+      <h2 className="sr-only" id="about-title">Le photographe</h2>
       <div className="ab-left">
-        <span className="mono">(05) — Le photographe</span>
+        <span className="mono" aria-hidden="true">(05) — Le photographe</span>
         <div className="ab-frame">
           <img src={portrait.src} alt="Portrait du photographe" loading="lazy" />
         </div>
@@ -50,8 +51,8 @@ export default function About() {
           J’ai acheté mon premier boîtier à dix-sept ans, un reflex d’occasion et trois pellicules. Je ne me suis jamais arrêté.
         </p>
         <p>
-          Paysages du Nord, rues à l’aube, visages croisés : je photographie ce qui ne reviendra pas. Argentique ou numérique,
-          peu importe l’outil — seule compte la patience d’attendre que la lumière dise oui.
+          Paysages du Nord, rues à l’aube, visages croisés&nbsp;: je photographie ce qui ne reviendra pas. Argentique ou numérique,
+          peu importe l’outil&nbsp;— seule compte la patience d’attendre que la lumière dise oui.
         </p>
         <div className="ab-stats">
           {STATS.map(([n, l]) => (

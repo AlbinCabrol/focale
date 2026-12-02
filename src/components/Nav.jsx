@@ -36,8 +36,8 @@ export default function Nav({ ready }) {
 
   return (
     <header ref={root}>
-      <nav className="nav">
-        <a href="#top" className="nav-logo" onClick={(e) => go(e, 0)}>
+      <nav className="nav" aria-label="Navigation principale">
+        <a href="#top" className="nav-logo" aria-label="Focale — retour en haut de page" onClick={(e) => go(e, 0)}>
           Focale<sup>®</sup>
         </a>
         <span className="nav-mid mono">(Portfolio — 1984/2026)</span>

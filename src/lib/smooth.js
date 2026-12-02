@@ -11,6 +11,7 @@ gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP)
 ScrollTrigger.config({ ignoreMobileResize: true })
 
 export const isTouch = () => window.matchMedia('(hover: none)').matches
+export const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 let lenis
 
@@ -18,7 +19,9 @@ let lenis
 // peuvent l'utiliser avant que App ne monte complètement).
 export function getLenis() {
   if (lenis) return lenis
-  lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 1 })
+  // autoRaf: false → Lenis est piloté par le ticker GSAP (une seule boucle rAF,
+  // ScrollTrigger et Lenis lisent la même frame). Mouvement réduit : molette native.
+  lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 1, autoRaf: false, smoothWheel: !reduceMotion() })
   lenis.on('scroll', ScrollTrigger.update)
   gsap.ticker.add((t) => lenis.raf(t * 1000))
   gsap.ticker.lagSmoothing(0)

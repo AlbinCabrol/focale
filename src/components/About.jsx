@@ -41,7 +41,7 @@ export default function About() {
     <section className="about" id="about" ref={root} aria-labelledby="about-title">
       <h2 className="sr-only" id="about-title">Le photographe</h2>
       <div className="ab-left">
-        <span className="mono" aria-hidden="true">(05) — Le photographe</span>
+        <span className="mono" aria-hidden="true"><span className="idx">(05)</span> — Le photographe</span>
         <div className="ab-frame">
           <img src={portrait.src} alt="Portrait du photographe" loading="lazy" />
         </div>

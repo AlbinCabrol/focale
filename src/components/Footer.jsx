@@ -35,10 +35,10 @@ export default function Footer() {
       </div>
 
       <div className="ft-cta">
-        <span className="mono line" aria-hidden="true"><span>(06) — Contact</span></span>
+        <span className="mono line" aria-hidden="true"><span><span className="idx">(06)</span> — Contact</span></span>
         <a href="mailto:contact@focale.photo" className="ft-mail" aria-label="Parlons lumière : écrire à contact@focale.photo">
           <span className="line"><span>Parlons</span></span>
-          <span className="line"><span><em>lumière</em> →</span></span>
+          <span className="line"><span><em>lumière</em> <span className="ft-arrow">→</span></span></span>
         </a>
         <div className="ft-links mono">
           <a href="mailto:contact@focale.photo"><Roll>contact@focale.photo</Roll></a>

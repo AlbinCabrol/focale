@@ -25,9 +25,11 @@ export default function Series() {
     //   DO : course de freinage en sortie (la dernière photo arrive entière)
     const DI = () => Math.min(H() / 2, W() * 0.15)
     const DO = () => Math.min(H() / 2, W() * 0.3)
-    // Le diaphragme ne commence qu'une fois la dernière photo quasi centrée
-    // (96 % du freinage fait) : on voit la photo entière, « 05 » compris.
-    const IRIS_AT = () => 2 * DO() * 0.8
+    // Le diaphragme ne commence qu'une fois la dernière photo entière à l'écran :
+    // tablette / tactile → 80 % du freinage (photo quasi centrée) ; ordinateur
+    // (souris, écran large où la photo est entière plus tôt) → dès 50 %.
+    const desktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    const IRIS_AT = () => 2 * DO() * (desktop ? 0.5 : 0.8)
     const exitLen = () => IRIS_AT() + H()
     // Course horizontale : elle s'arrête quand le centre de la dernière photo est
     // à W/2 + DO ; la sortie le ramène ensuite au centre de l'écran en freinant.
@@ -168,11 +170,25 @@ export default function Series() {
       scrollTrigger: { start: at(H), end: at(() => H() + dist()), scrub: true, invalidateOnRefresh: true },
     })
 
-    // Le titre commence à monter dès que le rideau s'ouvre : il finit de se
-    // poser pendant que le bord du manifeste le découvre (effet à demi caché)
-    gsap.from('.sr-intro .line > span', {
-      ...MOTION.lines,
-      scrollTrigger: { start: at(() => H() * 0.2), invalidateOnRefresh: true },
+    // Titre : chaque ligne ne s'anime qu'une fois ENTIÈREMENT découverte par le
+    // rideau (bord du manifeste au-dessus de la ligne) — jamais à moitié cachée.
+    // Les lignes apparaissent donc une à une, au rythme de l'ouverture.
+    const introLines = [...section.querySelectorAll('.sr-intro .line')].map((mask, i) => ({
+      mask,
+      tw: gsap.from(mask.firstElementChild, { yPercent: MOTION.lines.yPercent, duration: MOTION.lines.duration, ease: MOTION.lines.ease, delay: i === 0 ? 0 : 0.04, paused: true }),
+    }))
+    const revealIntro = () => {
+      if (!curtain || introLines.every((l) => l.tw.isActive() || l.tw.progress() > 0)) return
+      const edge = curtain.getBoundingClientRect().bottom
+      for (const l of introLines) {
+        if (l.tw.progress() === 0 && !l.tw.isActive() && edge <= l.mask.getBoundingClientRect().top - 6) l.tw.play()
+      }
+    }
+    ScrollTrigger.create({
+      start: at(() => 0),
+      end: at(H),
+      onUpdate: revealIntro,
+      onLeave: () => introLines.forEach((l) => l.tw.progress() === 0 && l.tw.play()),
     })
 
     return () => { ScrollTrigger.removeEventListener('refreshInit', resetLift); resetLift() }
@@ -187,14 +203,14 @@ export default function Series() {
       <div className="sr-glide">
       <div className="sr-track" ref={track}>
         <div className="sr-intro">
-          <span className="mono line" aria-hidden="true"><span>(02) — Séries</span></span>
+          <span className="mono line" aria-hidden="true"><span><span className="idx">(02)</span> — Séries</span></span>
           <h2 id="series-title">
             <span className="sr-only">Séries — cinq regards, un monde.</span>
             <span className="line" aria-hidden="true"><span>Cinq</span></span>
             <span className="line" aria-hidden="true"><span><em>regards,</em></span></span>
             <span className="line" aria-hidden="true"><span>un monde.</span></span>
           </h2>
-          <span className="mono line" aria-hidden="true"><span>Faites défiler →</span></span>
+          <span className="mono line" aria-hidden="true"><span>Faites défiler <span className="idx">→</span></span></span>
         </div>
 
         {series.map((s, i) => (

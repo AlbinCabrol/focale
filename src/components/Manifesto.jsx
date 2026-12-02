@@ -35,7 +35,7 @@ export default function Manifesto() {
     <section className="manifesto" ref={root} aria-labelledby="manifeste-title">
       <h2 className="sr-only" id="manifeste-title">Manifeste</h2>
       <div className="mf-label mono" aria-hidden="true">
-        <span>(01)</span><span>Manifeste</span>
+        <span className="idx">(01)</span><span>Manifeste</span>
       </div>
       <p className="mf-text">
         {tokens.map((t, i) => {

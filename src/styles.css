@@ -535,3 +535,15 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 @media (prefers-reduced-motion: reduce) {
   .fc-media .fc-blur { display: none; }
 }
+
+/* ── Touches d'accent (orange) ──
+   Toujours la même logique : l'orange marque un REPÈRE (numéro, progression,
+   flèche) ou un mot clé en italique — jamais une surface. Pas dans la nav ni
+   le HUD (mix-blend: difference : l'orange y virerait au bleu sur fond clair). */
+.idx { color: var(--accent); }
+.mf-w.it, .hero-lede em { color: var(--accent); }
+.sr-progress i { background: var(--accent); }
+.ar-item figcaption span:first-child { color: var(--accent); }
+.ft-char.it, .ft-arrow { color: var(--accent); }
+.ft-arrow { display: inline-block; transition: transform 0.6s var(--ease); }
+@media (hover: hover) { .ft-mail:hover .ft-arrow { transform: translateX(0.12em); } }

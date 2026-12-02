@@ -85,7 +85,7 @@ export default function Focus() {
       <div className="fc-r" aria-hidden="true"><em>le point</em></div>
 
       <div className="fc-cap">
-        <span className="mono">(03) — Image</span>
+        <span className="mono"><span className="idx">(03)</span> — Image</span>
         <p>{focus.title}</p>
         <span className="mono">{focus.place}, {focus.year}</span>
       </div>

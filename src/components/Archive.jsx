@@ -176,7 +176,7 @@ export default function Archive() {
   return (
     <section className="archive" id="archive" ref={root} aria-labelledby="archive-title">
       <div className="ar-head">
-        <span className="mono line" aria-hidden="true"><span>(04) — Archive</span></span>
+        <span className="mono line" aria-hidden="true"><span><span className="idx">(04)</span> — Archive</span></span>
         <h2 id="archive-title">
           <span className="sr-only">Archive choisie — {archive.length} photographies</span>
           <span className="line" aria-hidden="true"><span>Archive</span></span>
@@ -222,7 +222,7 @@ export default function Archive() {
             <div className="lb-bg" onClick={close} data-cursor="Fermer" />
             <img className="lb-img" src={cur.src} alt={cur.title} onClick={close} data-cursor="Fermer" />
             <div className="lb-meta mono" key={active.index}>
-              <span className="line"><span>{String(active.index + 1).padStart(3, '0')} / {String(archive.length).padStart(3, '0')}</span></span>
+              <span className="line"><span><span className="idx">{String(active.index + 1).padStart(3, '0')}</span> / {String(archive.length).padStart(3, '0')}</span></span>
               <span className="line"><span className="lb-title" id="lb-title">{cur.title}</span></span>
               <span className="line"><span>{cur.place}, {cur.year}&nbsp;— {cur.exif}</span></span>
               <span className="lb-nav">

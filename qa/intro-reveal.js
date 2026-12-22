@@ -5,7 +5,7 @@ const { ScrollTrigger, gsap } = window
 export async function check() {
   await run(3000)
   const sp = ScrollTrigger.getById('series'), H = innerHeight
-  const curtain = document.querySelector('.manifesto')
+  const curtain = document.querySelector('.dive__stage')
   const masks = [...document.querySelectorAll('.sr-intro .line')]
   const tw = (m) => gsap.getTweensOf(m.firstElementChild)[0]
   const res = masks.map((m) => ({ ligne: m.textContent.trim().slice(0, 18), demarreA: null, entiereAuDemarrage: null }))

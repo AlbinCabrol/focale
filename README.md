@@ -1,6 +1,6 @@
 # Focale
 
-Portfolio photo — Vite + React + GSAP (ScrollTrigger, SplitText) + Lenis.
+Portfolio photo — Vite + React + GSAP (ScrollTrigger) + Lenis.
 
 ## Lancer
 
@@ -13,19 +13,27 @@ npm run dev
 
 ## Remplacer les photos
 
-1. Déposer les images dans `public/photos/` (JPG ~2400px de large max, compressées).
-2. Dans `src/data/photos.js`, remplacer `ph(…)` par `photo('fichier.jpg', 3000, 2000)`
-   (w/h = dimensions réelles, utilisées pour le ratio).
+Les photos sont dans `public/photos/`, décrites dans `src/data/photos.js` (titre, nom latin,
+série, texte alternatif, et `focal` : le point du sujet, en %, gardé dans tous les recadrages).
+
+- **Version haute définition d'une photo existante** : même nom de fichier, rien d'autre à changer
+  (JPG, ~2400 px de large, compressé).
+- **Nouvelle photo** : l'ajouter à `photos`, puis dans la liste voulue (`archive`, `wall`, `series`…).
+- **Mésange (section Envol)** : si `great-tit.jpg` change, relancer le détourage :
+  `npm install --no-save sharp` puis `node tools/cutout.mjs`, et reporter les valeurs affichées
+  dans `flight.cutout`.
 
 ## Structure
 
 - `Preloader` — intro : poses qui défilent, « Focale » passe du flou au net, l'obturateur s'ouvre
-- `Hero` — titre géant, image qui s'ouvre, collimateur autofocus qui suit la souris
-- `Manifesto` — texte révélé mot à mot au scroll, images en ligne
+- `Hero` — titre géant, image qui s'ouvre ; au scroll, on entre DANS la photo
+- `Dive` — « Traversée » : on avance entre des photos suspendues en profondeur ; la dernière remplit l'écran et se lève comme un rideau
 - `Series` — scroll horizontal épinglé avec parallaxe
 - `Focus` — « Faire le point » : l'image passe du flou au net, bague de mise au point
+- `Bestiary` — les noms d'espèces défilent, une photo collée change avec eux (volet lié au scroll)
+- `Flight` — « Envol » : la phrase passe DERRIÈRE la mésange détourée, puis la photo entière se révèle
 - `Archive` — grille à colonnes décalées + visionneuse plein écran
-- `About`, `Footer`
+- `Lantern` — « Attendre la lumière » : la lanterne s'allume, puis on recule et sa lumière découvre un mur avec toutes les photos (rangées décrites dans `wall`, `photos.js`)
 - `Hud` — viseur fixe (focale, ouverture, vitesse, n° de pose) piloté par le scroll
 
 ## Mise en ligne

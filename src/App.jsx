@@ -5,12 +5,13 @@ import Cursor from './components/Cursor'
 import Nav from './components/Nav'
 import Hud from './components/Hud'
 import Hero from './components/Hero'
-import Manifesto from './components/Manifesto'
+import Dive from './components/Dive/Dive'
 import Series from './components/Series'
 import Focus from './components/Focus'
+import Bestiary from './components/Bestiary/Bestiary'
+import Flight from './components/Flight/Flight'
 import Archive from './components/Archive'
-import About from './components/About'
-import Footer from './components/Footer'
+import Lantern from './components/Lantern/Lantern'
 
 export default function App() {
   const [ready, setReady] = useState(false)
@@ -41,13 +42,14 @@ export default function App() {
       <Hud ready={ready} />
       <main>
         <Hero ready={ready} />
-        <Manifesto />
+        <Dive />
         <Series />
         <Focus />
+        <Bestiary />
+        <Flight />
         <Archive />
-        <About />
+        <Lantern />
       </main>
-      <Footer />
     </>
   )
 }

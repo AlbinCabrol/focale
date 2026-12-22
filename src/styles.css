@@ -33,13 +33,22 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: var(--bg); color: var(--fg); }
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+/* Ordinateur : quand le défilement est bloqué (intro, visionneuse ouverte), la barre de
+   défilement disparaît ; on garde sa place, sinon toute la page se décale de 15 px. (Pas
+   scrollbar-gutter : il change la valeur de vw.) --scrollbar : lib/smooth.js, 0 sur iPad. */
+html.lenis-stopped body { padding-right: var(--scrollbar, 0px); }
+html.lenis-stopped .nav { right: var(--scrollbar, 0px); }
+html.lenis-stopped .hud { right: calc(var(--pad-x) + var(--scrollbar, 0px)); }
 body {
   font-family: var(--sans);
   font-size: 15px;
   font-weight: 400;
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
+  /* clip et non hidden : défilement bloqué (visionneuse), un body en hidden devient son
+     propre conteneur et décolle les sections en position: sticky. hidden : vieux Safari. */
   overflow-x: hidden;
+  overflow-x: clip;
 }
 img { display: block; max-width: none; user-select: none; -webkit-user-drag: none; }
 a { color: inherit; text-decoration: none; }
@@ -60,8 +69,8 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 /* Grands titres serif à interligne serré : le masque .line rognait jambages et
    hampes (q, g, d, h). On agrandit masque + span d'autant, compensé par des
    marges négatives : mise en page inchangée, glyphes entiers, reveal toujours caché. */
-.sr-intro .line:not(.mono), .sr-meta > .line, .ar-head .line:not(.mono), .ft-mail .line { margin: -0.14em -0.06em -0.16em; }
-.sr-intro .line:not(.mono) > span, .sr-meta > .line > span, .ar-head .line:not(.mono) > span, .ft-mail .line > span { padding: 0.14em 0.06em 0.16em; }
+.sr-intro .line:not(.mono), .sr-meta > .line, .ar-head .line:not(.mono) { margin: -0.14em -0.06em -0.16em; }
+.sr-intro .line:not(.mono) > span, .sr-meta > .line > span, .ar-head .line:not(.mono) > span { padding: 0.14em 0.06em 0.16em; }
 
 /* ───────────── Grain ───────────── */
 .grain {
@@ -129,14 +138,13 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 /* ───────────── Nav ───────────── */
 .nav {
   position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  display: grid; grid-template-columns: auto 1fr; align-items: center;
   padding: var(--pad-t) var(--pad-x) var(--pad);
   mix-blend-mode: difference; color: var(--fg);
 }
 .nav-logo { font-family: var(--serif); font-size: 28px; line-height: 1; justify-self: start; }
 .nav-logo sup { font-family: var(--mono); font-size: 9px; margin-left: 2px; }
-.nav-mid { justify-self: center; }
-.nav-links { display: flex; gap: 28px; justify-self: end; font-size: 14px; }
+.nav-links { display: flex; gap: 28px; justify-self: end; font-size: 14px; white-space: nowrap; }
 
 .roll { position: relative; display: inline-block; overflow: hidden; vertical-align: top; }
 .roll > span { display: block; transition: transform 0.6s var(--ease); }
@@ -157,14 +165,17 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .hud-bar i { position: absolute; inset: 0; background: var(--fg); transform-origin: left; transform: scaleX(0); }
 
 /* ───────────── Hero ───────────── */
-.hero { position: relative; height: 100svh; min-height: 560px; overflow: hidden; }
+/* Collé pendant une hauteur de défilement : on entre dans la photo (Hero.jsx), et la
+   Traversée, posée dessous (.dive), apparaît à travers. Fond opaque : rien ne transparaît
+   pendant l'ouverture. */
+.hero-wrap { position: relative; z-index: 3; height: calc(var(--lvh) + var(--svh)); pointer-events: none; }
+.hero { position: sticky; top: 0; height: var(--lvh); overflow: hidden; background: var(--bg); pointer-events: auto; will-change: opacity; }
 .hero-media { position: absolute; inset: 0; overflow: hidden; }
-.hero-parallax { position: absolute; inset: -6% -4% -16%; }
+.hero-parallax { position: absolute; inset: 0 -20px; } /* 20 px : le décalage qui suit la souris */
 .hero-parallax img { width: 100%; height: 100%; object-fit: cover; }
 .hero-shade {
   position: absolute; inset: 0; opacity: 0.25;
   background: linear-gradient(180deg, rgba(12,11,9,.55) 0%, transparent 28%, transparent 50%, rgba(12,11,9,.9) 100%), #0c0b09;
-  background-blend-mode: normal;
 }
 .hero-media::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -187,54 +198,24 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .hero-af.locked span { color: var(--accent); }
 @media (hover: none) { .hero-af { display: none; } }
 
-.hero-top {
-  position: absolute; z-index: 2; top: calc(var(--pad-t) + var(--pad) + 40px); left: var(--pad-x); right: var(--pad-x);
-  display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: var(--pad); align-items: start;
-}
-.hero-top .right { text-align: right; }
-.hero-lede {
-  font-size: clamp(22px, 2.3vw, 38px); line-height: 1.05; letter-spacing: -0.02em; font-weight: 300;
-  text-align: center; max-width: 16ch; justify-self: center; text-wrap: balance;
-}
 .hero-title {
-  position: absolute; z-index: 2; left: var(--pad-x); right: var(--pad-x); bottom: 0;
+  position: absolute; z-index: 2; left: var(--pad-x); right: var(--pad-x); bottom: calc(var(--under) + var(--pad-b) + 22px);
   display: flex; justify-content: space-between;
   font-family: var(--serif); font-weight: 400;
   font-size: 27vw; line-height: 0.8; letter-spacing: -0.04em;
-  bottom: calc(var(--pad-b) + 22px);
 }
-.hero-char-wrap { display: inline-block; overflow: hidden; padding: 0.06em 0.02em 0; }
+.hero-char-wrap { display: inline-block; padding: 0.06em 0.02em 0; }
 .hero-char { display: inline-block; }
 .hero-scroll {
   /* toujours AU-DESSUS du titre (hauteur du titre ≈ 0,86 × 27vw), jamais collé à ses lettres */
-  position: absolute; z-index: 2; right: var(--pad-x); bottom: calc(var(--pad-b) + 22px + 23.2vw + 32px);
+  position: absolute; z-index: 2; right: var(--pad-x); bottom: calc(var(--under) + var(--pad-b) + 22px + 23.2vw + 32px);
   writing-mode: vertical-rl; display: flex; align-items: center; gap: 12px;
 }
 .hero-scroll span { width: 1px; height: 60px; background: var(--fg); transform-origin: top; animation: scrollLine 2s var(--ease) infinite; }
 @keyframes scrollLine { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
 
-/* ───────────── Manifeste ───────────── */
-.manifesto {
-  padding: 28vh var(--pad-x) 30vh; position: relative;
-  /* rideau : passe au-dessus des Séries (glissées dessous) et les découvre en montant */
-  z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line);
-}
-.mf-label { display: flex; gap: 24px; margin-bottom: 6vh; overflow: hidden; color: var(--mute); }
-.mf-label > span { display: inline-block; }
-.mf-text {
-  font-size: clamp(34px, 6.2vw, 118px); line-height: 0.98; letter-spacing: -0.045em; font-weight: 300;
-  max-width: 15.5ch; margin-left: auto; text-wrap: pretty;
-}
-.mf-w { display: inline-block; }
-.mf-w.it { letter-spacing: -0.02em; }
-.mf-img {
-  display: inline-block; height: 0.78em; width: 1.7em; vertical-align: -0.06em;
-  border-radius: 999px; overflow: hidden;
-}
-.mf-img img { width: 1.7em; height: 100%; object-fit: cover; }
-
 /* ───────────── Séries ───────────── */
-/* Les Séries sont glissées sous la fin du manifeste (voir Series.jsx) */
+/* Les Séries sont glissées sous la fin de la Traversée (voir Series.jsx) */
 .series-wrap { position: relative; z-index: 1; margin-top: calc(-1 * var(--svh)); }
 /* hauteur = GRANDE fenêtre : la section épinglée couvre aussi la bande sous la barre
    de Safari ; la piste (.sr-track) reste dans la petite fenêtre */
@@ -259,7 +240,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .sr-num {
   position: absolute; top: -0.62em; right: -0.18em; z-index: 2;
   font-family: var(--serif); font-size: clamp(60px, 8vw, 140px); line-height: 1; font-style: italic;
-  color: var(--accent); mix-blend-mode: normal; pointer-events: none;
+  color: var(--accent); pointer-events: none;
 }
 .sr-meta { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
 .sr-meta h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 3.2vw, 56px); line-height: 1; letter-spacing: -0.01em; }
@@ -270,7 +251,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 /* .sr-glide : glissement d’entrée (accélération vers la vitesse du défilement horizontal) */
 .sr-glide { position: absolute; inset: 0; will-change: transform, opacity; }
 .sr-progress { position: absolute; left: var(--pad-x); right: var(--pad-x); top: calc(var(--pad-t) + var(--pad) + 40px); height: 1px; background: var(--line); }
-.sr-progress i { position: absolute; inset: 0; background: var(--fg); transform-origin: left; transform: scaleX(0); }
+.sr-progress i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(0); }
 /* Paysage : le numéro (02, 04) des cartes hautes dépassait au-dessus du cadre et
    se faisait barrer par la ligne de progression / passait sous la nav.
    On descend ces cartes sous la ligne et on borne la hauteur du cadre (HUD en bas). */
@@ -283,8 +264,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 /* Paysage très peu haut (téléphone couché) : numéros plus petits et cadres bornés
    pour que les numéros des cartes ne passent jamais sous le logo / le menu. */
 @media (orientation: landscape) and (max-height: 560px) {
-  /* le hero tient dans l'écran (pas de min-height) et le titre reste au-dessus du HUD */
-  .hero { min-height: 0; }
+  /* le titre du hero reste au-dessus du HUD */
   .hero-title { font-size: min(27vw, 48svh); }
   .series { --sr-num: 44px; }
   .sr-card.is-l .sr-frame, .sr-card.is-p .sr-frame, .sr-card.is-p:nth-of-type(even) .sr-frame {
@@ -302,8 +282,8 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
    légende restent placés dans la petite fenêtre (décalés de --under) */
 .focus { position: relative; height: var(--lvh); overflow: hidden; background: var(--bg); }
 .fc-media { position: absolute; inset: 0; overflow: hidden; }
-.fc-media img { width: 100%; height: 100%; object-fit: cover; will-change: transform, filter; }
-.fc-shade { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(12,11,9,.7), transparent 45%); }
+.fc-media img { width: 100%; height: 100%; object-fit: cover; }
+.fc-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,11,9,.6), transparent 20%), linear-gradient(0deg, rgba(12,11,9,.7), transparent 45%); }
 .fc-l, .fc-r {
   /* centrage vertical sans `translate` (GSAP le remet à none en animant xPercent/yPercent) */
   position: absolute; top: calc(var(--svh) / 2); margin-top: -0.5em; z-index: 2;
@@ -322,7 +302,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
   width: min(560px, 80vw); display: flex; justify-content: space-between;
   padding-top: 12px; border-top: 1px solid rgba(236,230,217,.35);
 }
-.fc-needle { position: absolute; top: -6px; width: 1px; height: 12px; background: var(--accent); }
+.fc-needle { position: absolute; left: 0; top: -6px; width: 1px; height: 12px; background: var(--accent); will-change: transform; }
 .fc-needle::after { content: ''; position: absolute; top: -5px; left: -3px; border: 3.5px solid transparent; border-top-color: var(--accent); }
 
 /* ───────────── Archive ───────────── */
@@ -336,7 +316,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .ar-col { display: flex; flex-direction: column; gap: 14vh; }
 .ar-col:nth-child(2) { margin-top: 30vh; }
 .ar-col:nth-child(3) { margin-top: 10vh; }
-.ar-item { cursor: pointer; }
+@media (hover: none) { .ar-item { cursor: pointer; } } /* souris : curseur du site seul, pas les deux */
 .ar-item:nth-child(odd) { padding-right: 12%; }
 .ar-col:nth-child(2) .ar-item:nth-child(odd) { padding: 0 0 0 12%; }
 .ar-frame { overflow: hidden; position: relative; }
@@ -359,45 +339,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .lb-title { font-family: var(--serif); text-transform: none; font-size: 32px; letter-spacing: 0; line-height: 1; }
 .lb-nav { display: flex; gap: 24px; }
 .lb-nav button { padding: 10px 0; text-transform: uppercase; letter-spacing: 0.04em; font-size: 11px; font-family: var(--mono); }
-.lb-nav button:hover { color: var(--accent); }
-
-/* ───────────── À propos ───────────── */
-.about {
-  display: grid; grid-template-columns: 5fr 7fr; gap: 6vw;
-  padding: 20vh var(--pad-x) 26vh; border-top: 1px solid var(--line);
-}
-.ab-left { display: flex; flex-direction: column; gap: 4vh; }
-.ab-left .mono { color: var(--mute); }
-.ab-frame { aspect-ratio: 4 / 5; overflow: hidden; }
-.ab-frame img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); }
-.ab-text { display: flex; flex-direction: column; gap: 6vh; padding-top: 8vh; }
-.ab-text p { font-size: clamp(17px, 1.3vw, 22px); line-height: 1.45; color: var(--mute); max-width: 40ch; margin-left: auto; text-wrap: pretty; }
-.ab-text p.ab-big { font-size: clamp(30px, 3.6vw, 64px); line-height: 1.02; letter-spacing: -0.035em; color: var(--fg); max-width: 18ch; margin-left: 0; font-weight: 300; }
-.ab-stats { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); margin-top: 4vh; }
-.ab-stat { padding: 24px 0 0; display: flex; flex-direction: column; gap: 8px; }
-.ab-stat + .ab-stat { padding-left: 24px; border-left: 1px solid var(--line); }
-.ab-stat b { font-family: var(--serif); font-weight: 400; font-size: clamp(56px, 6vw, 110px); line-height: 0.9; }
-.ab-stat .mono { color: var(--mute); }
-
-/* ───────────── Footer ───────────── */
-.footer { position: relative; background: var(--fg); color: var(--bg); overflow: hidden; }
-.footer ::selection { background: var(--bg); color: var(--fg); }
-.ft-marquee { border-bottom: 1px solid rgba(12,11,9,.15); padding: 18px 0; overflow: hidden; white-space: nowrap; }
-.ft-marquee-inner { display: inline-flex; }
-.ft-marquee-inner span { font-family: var(--serif); font-style: italic; font-size: clamp(28px, 3vw, 48px); padding-right: 0.3em; }
-.ft-cta { padding: 16vh var(--pad-x) 10vh; display: grid; grid-template-columns: 1fr 2fr; gap: var(--pad); }
-.ft-cta > .mono { color: rgba(12,11,9,.55); }
-.ft-mail { font-size: clamp(64px, 10vw, 190px); line-height: 0.88; letter-spacing: -0.05em; font-weight: 300; }
-.ft-mail:hover em { color: var(--accent); }
-.ft-mail em { transition: color 0.4s; letter-spacing: -0.02em; }
-.ft-links { grid-column: 2; display: flex; gap: 32px; flex-wrap: wrap; margin-top: 6vh; color: rgba(12,11,9,.7); }
-.ft-big {
-  display: flex; justify-content: space-between; padding: 0 var(--pad-x);
-  font-family: var(--serif); font-size: 27vw; line-height: 0.8; letter-spacing: -0.04em;
-  padding-bottom: calc(var(--pad-b) + var(--pad) + 20px);
-}
-.ft-char-wrap { display: inline-block; overflow: hidden; padding-top: 0.06em; }
-.ft-char { display: inline-block; }
+@media (hover: hover) { .lb-nav button:hover { color: var(--accent); } } /* au doigt, :hover resterait collé après l'appui */
 
 /* ───────────── Responsive ─────────────
    3 paliers :
@@ -413,26 +355,12 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 
 /* iPad couché et petits portables */
 @media (orientation: landscape) and (max-width: 1366px) {
-  .hero-lede { font-size: clamp(22px, 2.6vw, 34px); }
   .ar-col { gap: 10vh; }
-  .ab-text p.ab-big { font-size: clamp(30px, 3.4vw, 52px); }
 }
 
 /* Tout ce qui est en portrait (iPad debout + téléphone) */
 @media (orientation: portrait) {
-  .nav-mid { display: none; }
-  .nav { grid-template-columns: auto 1fr; }
-
-  .hero-top { grid-template-columns: 1fr 1fr; }
-  .hero-lede {
-    grid-column: 1 / -1; grid-row: 2;
-    text-align: left; justify-self: start; margin-top: 5vh;
-    font-size: 6vw; max-width: 12ch;
-  }
   .hero-scroll { display: none; }
-
-  .manifesto { padding: 18vh var(--pad-x) 20vh; }
-  .mf-text { font-size: 8.6vw; max-width: none; }
 
   .sr-intro { width: 72vw; }
   .sr-end { width: 4vw; } /* dernière carte (78vw) + gap + fin : 10vw la collait au bord gauche (iPad mini) */
@@ -462,32 +390,15 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
   .lb-meta > :nth-child(2) { grid-area: title; }
   .lb-meta > :nth-child(3) { grid-area: place; color: var(--mute); }
   .lb-nav { grid-area: nav; justify-content: space-between; border-top: 1px solid var(--line); margin-top: 6px; }
-
-  .about { grid-template-columns: 1fr; gap: 8vh; padding: 14vh var(--pad-x) 18vh; }
-  .ab-frame { width: 66%; }
-  .ab-text { padding-top: 0; }
-  .ab-text p { margin-left: 0; font-size: clamp(17px, 2.4vw, 22px); }
-  .ab-text p.ab-big { font-size: 6.4vw; max-width: 16ch; }
-
-  .ft-cta { grid-template-columns: 1fr; padding: 12vh var(--pad-x) 8vh; gap: 4vh; }
-  .ft-mail { font-size: 16vw; }
-  .ft-links { grid-column: 1; margin-top: 2vh; }
 }
 
 /* Téléphone */
 @media (max-width: 699px) {
   .nav-links { gap: 16px; font-size: 13px; }
-  .nav-links li:nth-child(3) { display: none; }
   .nav-logo { font-size: 24px; }
   .hud { gap: 12px; }
   .hud-l { gap: 10px; }
   .hud-l span:nth-child(n+4) { display: none; }
-
-  .hero-top .right { display: none; }
-  .hero-top { grid-template-columns: 1fr; }
-  .hero-lede { font-size: 8.4vw; }
-
-  .mf-text { font-size: 10vw; letter-spacing: -0.04em; }
 
   .sr-track { gap: 14vw; }
   /* sans ça la dernière carte (81vw) + gap + fin de piste dépassent l'écran : « Hiver blanc » coupé à gauche en fin de défilement */
@@ -511,32 +422,22 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 
   .lb-title { font-size: 26px; }
 
-  .ab-frame { width: 100%; }
-  .ab-text p.ab-big { font-size: 8.6vw; }
-  .ab-stat + .ab-stat { padding-left: 12px; }
-  .ab-stat .mono { font-size: 10px; }
-
-  .ft-links { flex-direction: column; gap: 14px; }
-  .ft-mail { font-size: 19vw; }
 }
 
 /* Écrans tactiles : cibles ≥ 44 px sans toucher à la mise en page (zone de
    toucher agrandie par un pseudo-élément vide) ; pas de délai / zoom au double-tap. */
 @media (pointer: coarse) {
   a, button, [data-cursor], .ar-item { touch-action: manipulation; }
-  .nav-logo, .nav-links a, .ft-links a, .lb-nav button { position: relative; }
-  .nav-logo::after, .nav-links a::after, .ft-links a::after, .lb-nav button::after { content: ''; position: absolute; }
+  .nav-logo, .nav-links a, .lb-nav button { position: relative; }
+  .nav-logo::after, .nav-links a::after, .lb-nav button::after { content: ''; position: absolute; }
   .nav-logo::after { inset: -12px -8px; }
   .nav-links a::after { inset: -14px -8px; } /* espacement 16 px : les zones se touchent sans se chevaucher */
   .lb-nav button::after { inset: -6px -8px; }
-  .ft-links a::after { inset: -15px 0; }
-}
-@media (pointer: coarse) and (max-width: 699px) {
-  .ft-links { gap: 30px; } /* liens empilés : 15 px + 2 × 15 px de zone, sans chevauchement */
 }
 
 @media (prefers-reduced-motion: reduce) {
   .grain, .hud-rec, .hero-scroll span { animation: none; }
+  .hero-wrap { height: var(--lvh); } /* pas d’entrée dans la photo : le hero défile simplement */
 }
 /* Écrans peu hauts : pas la place pour l’indicateur entre le haut du hero et le titre */
 @media (max-height: 620px) { .hero-scroll { display: none; } }
@@ -549,18 +450,16 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 /* Vignettes de l'archive activables au clavier : anneau visible au clavier seulement */
 .ar-item:focus { outline: none; }
 .ar-item:focus-visible { outline: 1px solid var(--accent); outline-offset: 6px; }
-.lb:focus { outline: none; }
+.lb:focus, [tabindex="-1"]:focus { outline: none; } /* zones qui reçoivent le focus par script (visionneuse, sections) */
 
 /* ── Animation (animation-polisher) ── */
 /* Focus : flou → net par fondu d'une copie floutée (blur statique, rastérisé une
    fois) au lieu d'animer filter: blur() en plein écran à chaque frame. */
-.fc-media img { will-change: auto; }
 .fc-zoom { position: absolute; inset: 0; will-change: transform; }
 .fc-media .fc-blur {
   position: absolute; inset: -4%; width: 108%; height: 108%;
   filter: blur(22px); will-change: opacity; pointer-events: none;
 }
-.fc-needle { left: 0; will-change: transform; }
 
 /* Visionneuse : boîte posée une fois, animation en transform (FLIP). */
 .lb-img { transform-origin: 0 0; will-change: transform, opacity; }
@@ -573,20 +472,14 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
   .fc-media .fc-blur { display: none; }
 }
 
-/* « Focale » (hero, pied de page) : chaque lettre monte depuis le BAS de son
+/* « Focale » (hero) : chaque lettre monte depuis le BAS de son
    masque ; seul ce bord doit couper. overflow: hidden rognait aussi le côté
-   droit des lettres serif (« a » : ~9 px en hero, ~15 px en pied de page,
-   « c » italique : 6 à 12 px). Même mise en page, glyphes entiers. */
-.hero-char-wrap, .ft-char-wrap { overflow: visible; clip-path: inset(-0.5em -0.5em 0 -0.5em); }
+   droit des lettres serif (« a » : ~9 px, « c » italique : 6 à 12 px). Même mise en page, glyphes entiers. */
+.hero-char-wrap { clip-path: inset(-0.5em -0.5em 0 -0.5em); }
 
 /* ── Touches d'accent (orange) ──
    Toujours la même logique : l'orange marque un REPÈRE (numéro, progression,
    flèche) ou un mot clé en italique — jamais une surface. Pas dans la nav ni
    le HUD (mix-blend: difference : l'orange y virerait au bleu sur fond clair). */
 .idx { color: var(--accent); }
-.mf-w.it, .hero-lede em { color: var(--accent); }
-.sr-progress i { background: var(--accent); }
 .ar-item figcaption span:first-child { color: var(--accent); }
-.ft-char.it, .ft-arrow { color: var(--accent); }
-.ft-arrow { display: inline-block; transition: transform 0.6s var(--ease); }
-@media (hover: hover) { .ft-mail:hover .ft-arrow { transform: translateX(0.12em); } }

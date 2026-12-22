@@ -14,7 +14,7 @@
 //
 //  Puis, de l'entrée des Séries à la fin de « Faire le point », à chaque pas de
 //  scroll, on regarde ce qui est PEINT dans la bande [small, innerHeight] :
-//  pendant un épinglage, ce doit être la section épinglée (ou le manifeste
+//  pendant un épinglage, ce doit être la section épinglée (ou la Traversée
 //  pendant le rideau) — jamais le fond de page ni le contenu suivant qui défile.
 // ─────────────────────────────────────────────────────────────
 import { run } from './overlap-scan.js'
@@ -40,7 +40,7 @@ const painter = (x, y) => {
   return document.documentElement
 }
 const label = (el) => {
-  const sec = el.closest('.series, .focus, .manifesto, .archive, .about, .footer, .hero')
+  const sec = el.closest('.series, .focus, .dive, .bestiary, .flight, .archive, .lantern, .hero')
   return (sec ? sec.classList[0] : el.tagName.toLowerCase()) + (sec && sec !== el ? ' > ' + (el.className || el.tagName.toLowerCase()) : '')
 }
 
@@ -66,7 +66,7 @@ export async function band({ small = Math.round(innerHeight * 0.89), legacy = fa
           checked++
           const el = painter(bx, by)
           const ok = (seriesPinned && el.closest('.series')) || (focusPinned && el.closest('.focus')) ||
-            (seriesPinned && y < sp.start + small && el.closest('.manifesto')) // rideau
+            (seriesPinned && y < sp.start + small && el.closest('.dive')) // rideau
           if (ok) continue
           const k = label(el)
           leaks[k] = (leaks[k] || 0) + 1

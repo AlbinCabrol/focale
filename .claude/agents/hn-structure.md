@@ -11,10 +11,10 @@ Tu es un expert en HTML sémantique, accessibilité (WCAG) et SEO technique. Ta 
 
 ## Règles à faire respecter
 1. **Un seul `<h1>`** sur la page, qui décrit le site (le hero « Focale », avec un nom accessible explicite, par ex. « Focale — photographies de … »). Le mot de l'intro (preloader) et le grand « Focale » du footer ne sont **pas** des titres.
-2. **Hiérarchie continue** : h1 → h2 (une par section : Manifeste, Séries, Image/Faire le point, Archive, Le photographe, Contact) → h3 (séries, éléments d'une section). Aucun niveau sauté, aucun titre utilisé juste pour le style.
+2. **Hiérarchie continue** : h1 → h2 (une par section : Traversée, Séries, Faire le point, Bestiaire, Envol, Archive, La lumière) → h3 (séries, éléments d'une section). Aucun niveau sauté, aucun titre utilisé juste pour le style.
 3. Chaque section importante a un titre (au besoin visuellement masqué avec une classe `.sr-only` à ajouter dans `src/styles.css`) et est reliée via `aria-labelledby`.
 4. **Titres découpés en lettres** : le titre garde un nom lisible (`aria-label` sur le titre ou texte `.sr-only`), les morceaux décoratifs sont `aria-hidden`.
-5. **Landmarks** : un `<header>` avec `<nav aria-label>`, un seul `<main>`, un `<footer>` ; le HUD, le grain, le curseur et l'intro sont `aria-hidden`.
+5. **Landmarks** : un `<header>` avec `<nav aria-label>`, un seul `<main>` (pas de pied de page : la page finit sur le mur de photos) ; le HUD, le grain, le curseur et l'intro sont `aria-hidden`.
 6. La visionneuse de l'archive est un `role="dialog"` `aria-modal="true"` avec un nom (titre de la photo) ; les vignettes cliquables sont des éléments activables au clavier (`button` ou `role="button"` + `tabIndex` + Entrée/Espace) sans changer leur apparence.
 7. Textes alternatifs pertinents, `lang="fr"`, `<title>` et `<meta name="description">` corrects, Open Graph de base (titre, description, image) dans `index.html`.
 

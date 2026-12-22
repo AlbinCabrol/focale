@@ -32,10 +32,10 @@ export default function Preloader({ onReveal }) {
 
       // L'obturateur ne s'ouvre que lorsque l'image du hero est décodée
       // (sinon on révèle un cadre vide), avec un plafond de 6 s depuis le début.
-      let heroOk = false
+      let heroOk = false, cap
       const heroImg = document.querySelector('.hero-parallax img')
       const decoded = heroImg?.decode ? heroImg.decode().catch(() => {}) : Promise.resolve()
-      Promise.race([decoded, new Promise((r) => setTimeout(r, 6000))]).then(() => {
+      Promise.race([decoded, new Promise((r) => { cap = setTimeout(r, 6000) })]).then(() => {
         heroOk = true
         if (tl.paused()) tl.play()
       })
@@ -49,6 +49,7 @@ export default function Preloader({ onReveal }) {
 
       // Mouvement réduit : même séquence, en accéléré.
       if (reduceMotion()) tl.timeScale(2.5)
+      return () => clearTimeout(cap)
     },
     { scope: root }
   )
@@ -61,7 +62,7 @@ export default function Preloader({ onReveal }) {
         <div className="pl-stack">
           <div className="pl-imgs">
             {preloader.map((p, i) => (
-              <img key={i} className="pl-img" src={p.src} alt="" />
+              <img key={i} className="pl-img" src={p.src} alt="" style={{ objectPosition: p.position }} />
             ))}
           </div>
           <svg className="pl-ring" viewBox="0 0 100 100">

@@ -1,10 +1,9 @@
 import Lenis from 'lenis'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { SplitText } from 'gsap/SplitText'
 import { useGSAP } from '@gsap/react'
 
-gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP)
+gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 // Sur iPad / iPhone, la barre d'adresse qui apparaît/disparaît ne doit pas
 // recalculer toutes les animations (sinon saccades).
@@ -28,7 +27,7 @@ export const MOTION = {
   imageZoom: { duration: 1.8, ease: 'expo.out' },
 }
 
-export const isTouch =() => window.matchMedia('(hover: none)').matches
+export const isTouch = () => window.matchMedia('(hover: none)').matches
 export const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // ── Révélation des lignes de texte (masques) ─────────────────
@@ -77,7 +76,18 @@ export function revealLines(masks, { inner = (m) => m.children, isDone = onScree
   return { kill: () => items.forEach(([st, tw]) => { st.kill(); tw.kill() }) }
 }
 
+// Largeur de la barre de défilement (0 si elle flotte au-dessus de la page : iPad, Mac)
+function scrollbarWidth() {
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:absolute;top:-99px;width:50px;height:50px;overflow:scroll;visibility:hidden'
+  document.body.appendChild(probe)
+  const width = probe.offsetWidth - probe.clientWidth
+  probe.remove()
+  return width
+}
+
 let lenis
+const raf = (t) => lenis.raf(t * 1000)
 
 // Lenis est créé une seule fois, au premier appel (les composants enfants
 // peuvent l'utiliser avant que App ne monte complètement).
@@ -87,9 +97,19 @@ export function getLenis() {
   // ScrollTrigger et Lenis lisent la même frame). Mouvement réduit : molette native.
   lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 1, autoRaf: false, smoothWheel: !reduceMotion() })
   lenis.on('scroll', ScrollTrigger.update)
-  gsap.ticker.add((t) => lenis.raf(t * 1000))
+  gsap.ticker.add(raf)
   gsap.ticker.lagSmoothing(0)
+  // place gardée à la barre de défilement quand Lenis est arrêté (styles.css)
+  document.documentElement.style.setProperty('--scrollbar', `${scrollbarWidth()}px`)
   return lenis
 }
 
-export { gsap, ScrollTrigger, SplitText, useGSAP }
+// Dev : si ce fichier est rechargé à chaud, l'instance de la version précédente est
+// retirée (sinon deux Lenis se disputent la molette). Pas hot.dispose() : Vite ne
+// l'appelle que pour les fichiers qui s'acceptent eux-mêmes.
+if (import.meta.hot) {
+  import.meta.hot.data.retire?.()
+  import.meta.hot.data.retire = () => { gsap.ticker.remove(raf); lenis?.destroy() }
+}
+
+export { gsap, ScrollTrigger, useGSAP }

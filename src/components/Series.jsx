@@ -21,7 +21,12 @@ export default function Series() {
     const lastCard = () => { const c = section.querySelectorAll('.sr-card'); return c[c.length - 1] }
     // Centre de la dernière photo, dans le repère de la piste (offset* ignore les transforms)
     const lastCX = () => { const c = lastCard(); return c.offsetLeft + c.offsetWidth / 2 }
-    const lastCY = () => { const c = lastCard(), f = c.querySelector('.sr-frame'); return c.offsetTop + f.offsetTop + f.offsetHeight / 2 }
+    // Point focal de la dernière photo (l'œil du lièvre), là où le diaphragme se
+    // referme : décalage horizontal par rapport au centre de la carte (image à 120 %
+    // du cadre, parallaxe nulle quand la carte est centrée) et position verticale.
+    const [eyeX, eyeY] = series[series.length - 1].focal.map((v) => v / 100)
+    const eyeDX = () => lastCard().querySelector('.sr-frame').offsetWidth * 1.2 * (eyeX - 0.5)
+    const lastCY = () => { const c = lastCard(), f = c.querySelector('.sr-frame'); return c.offsetTop + f.offsetTop + f.offsetHeight * eyeY }
     // Glissements d'entrée/sortie proportionnés à la LARGEUR (pas à la hauteur :
     // en iPad portrait H/2 > W/2, le contenu arrivait/restait hors écran).
     //   DI : décalage d'entrée (le titre arrive presque en place)
@@ -39,7 +44,7 @@ export default function Series() {
     const dist = () => Math.max(0, lastCX() - W() / 2 - DO())
 
     // Trois temps, tous pendant l'épinglage (la section ne bouge JAMAIS à la verticale) :
-    //   [0, H]                    ENTRÉE   — le manifeste se soulève comme un rideau
+    //   [0, H]                    ENTRÉE   — la Traversée se soulève comme un rideau
     //                                        et découvre la section, déjà en place dessous
     //   [H, H+dist]               HORIZONTAL, à vitesse constante (1 px par px de scroll)
     //   [H+dist, H+dist+exitLen]  SORTIE   — la piste freine jusqu'à centrer la dernière
@@ -95,12 +100,13 @@ export default function Series() {
       }
     }
 
-    // Rideau : le manifeste se soulève un peu plus vite que le défilement
+    // Rideau : la Traversée se soulève un peu plus vite que le défilement
     // (y = −H·u², départ en douceur) → le centre de l'écran est découvert vers
     // u ≈ 0,37 au lieu de 0,5, le texte apparaît plus tôt, toujours à moitié caché.
-    const curtain = document.querySelector('.manifesto')
+    const curtain = document.querySelector('.dive')
+    const curtainStage = curtain?.querySelector('.dive__stage') // la scène collée : son bas est le bord du rideau
     const lift = (u) => curtain && gsap.set(curtain, { y: -H() * u * u })
-    // Avant chaque recalcul, le manifeste revient à sa place (ses propres
+    // Avant chaque recalcul, la Traversée revient à sa place (ses propres
     // déclencheurs se mesurent sans ce décalage) ; il est réappliqué ensuite.
     const resetLift = () => curtain && gsap.set(curtain, { y: 0 })
     ScrollTrigger.addEventListener('refreshInit', resetLift)
@@ -146,7 +152,7 @@ export default function Series() {
     const shut = (p) => {
       // h : hauteur RÉELLE du calque (grande fenêtre) → au départ l'hexagone couvre
       // aussi la bande sous la barre de Safari
-      const w = W(), h = inner.offsetHeight, cx = w / 2, cy = lastCY()
+      const w = W(), h = inner.offsetHeight, cx = w / 2 + eyeDX(), cy = lastCY()
       const far = Math.max(Math.hypot(cx, cy), Math.hypot(w - cx, cy), Math.hypot(cx, h - cy), Math.hypot(w - cx, h - cy))
       const R0 = far / Math.cos(Math.PI / 6) + 4 // l'hexagone couvre tout l'écran au départ
       const e = p * p * (3 - 2 * p) // smoothstep
@@ -176,7 +182,7 @@ export default function Series() {
     })
 
     // Titre : chaque ligne ne s'anime qu'une fois ENTIÈREMENT découverte par le
-    // rideau (bord du manifeste au-dessus de la ligne) — jamais à moitié cachée.
+    // rideau (bord de la Traversée au-dessus de la ligne) — jamais à moitié cachée.
     // Les lignes apparaissent donc une à une, au rythme de l'ouverture.
     const introLines = [...section.querySelectorAll('.sr-intro .line')].map((mask, i) => ({
       mask,
@@ -184,7 +190,7 @@ export default function Series() {
     }))
     const revealIntro = () => {
       if (!curtain || introLines.every((l) => l.tw.isActive() || l.tw.progress() > 0)) return
-      const edge = curtain.getBoundingClientRect().bottom
+      const edge = curtainStage.getBoundingClientRect().bottom
       for (const l of introLines) {
         if (l.tw.progress() === 0 && !l.tw.isActive() && edge <= l.mask.getBoundingClientRect().top - 6) l.tw.play()
       }
@@ -200,38 +206,36 @@ export default function Series() {
   }, { scope: root })
 
   return (
-    // .series-wrap remonte d'une hauteur d'écran SOUS le manifeste (z-index
-    // inférieur) : la section est déjà en place quand le manifeste se soulève.
+    // .series-wrap remonte d'une hauteur d'écran SOUS la Traversée (z-index
+    // inférieur) : la section est déjà en place quand le rideau se soulève.
     <div className="series-wrap">
     <section className="series" id="series" ref={root} aria-labelledby="series-title">
       <div className="sr-inner">
       <div className="sr-glide">
       <div className="sr-track" ref={track}>
         <div className="sr-intro">
-          <span className="mono line" aria-hidden="true"><span><span className="idx">(02)</span> — Séries</span></span>
+          <span className="mono line" aria-hidden="true"><span><span className="idx">(01)</span> — Séries</span></span>
           <h2 id="series-title">
             <span className="sr-only">Séries — cinq regards, un monde.</span>
             <span className="line" aria-hidden="true"><span>Cinq</span></span>
             <span className="line" aria-hidden="true"><span><em>regards,</em></span></span>
             <span className="line" aria-hidden="true"><span>un monde.</span></span>
           </h2>
-          <span className="mono line" aria-hidden="true"><span>Faites défiler <span className="idx">→</span></span></span>
         </div>
 
         {series.map((s, i) => (
-          <article className={`sr-card ${s.h > s.w ? 'is-p' : 'is-l'}`} key={i} data-cursor="Découvrir">
+          <article className={`sr-card ${s.h > s.w ? 'is-p' : 'is-l'}`} key={i}>
             <div className="sr-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</div>
             <div className="sr-frame" style={{ aspectRatio: `${s.w} / ${s.h}` }}>
               {/* chargement immédiat : les cartes arrivent par le côté (transform),
                   le lazy-loading de Safari les chargerait trop tard → cadre vide */}
-              <img src={s.src} alt={s.title} decoding="async" />
+              <img src={s.src} alt={s.alt} decoding="async" style={{ objectPosition: s.position }} />
             </div>
             <div className="sr-meta">
               <h3 className="line"><span>{s.title}</span></h3>
               <div className="mono">
-                <span className="line"><span>{s.place}</span></span>
-                <span className="line"><span>{s.year}</span></span>
-                <span className="line"><span>{s.count} images</span></span>
+                <span className="line"><span>{s.subjects}</span></span>
+                <span className="line"><span>{s.count} photographies</span></span>
               </div>
             </div>
           </article>

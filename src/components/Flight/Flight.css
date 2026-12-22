@@ -1,0 +1,45 @@
+/* ───────────── Envol ───────────── */
+/* Scène collée (sticky) pendant 3 hauteurs d'écran */
+.flight { position: relative; height: calc(var(--lvh) + 3 * var(--svh)); background: var(--bg); }
+.flight__stage { position: sticky; top: 0; height: var(--lvh); overflow: hidden; background: var(--bg); }
+
+/* La photo, au format d'origine, assez grande pour couvrir l'écran */
+.flight__plane {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform;
+  width: max(100%, calc(var(--lvh) * 1024 / 682)); aspect-ratio: 1024 / 682;
+}
+.flight__background, .flight__photo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.flight__photo { opacity: 0; }
+
+.flight__track {
+  position: absolute; left: 0; top: calc(var(--svh) / 2); margin-top: -0.62em;
+  font-family: var(--serif); font-size: 25vw; line-height: 1.2; letter-spacing: -0.035em;
+  white-space: nowrap; padding-right: 0.08em; will-change: transform;
+}
+
+.flight__bird { position: absolute; left: 0; top: 0; width: 33vw; height: auto; will-change: transform; }
+
+.flight__label { position: absolute; left: var(--pad-x); top: calc(var(--pad-t) + var(--pad) + 40px); }
+.flight__caption { position: absolute; left: 0; top: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
+.flight__name { white-space: nowrap; font-family: var(--serif); font-size: clamp(26px, 2.8vw, 48px); line-height: 1.25; letter-spacing: -0.01em; }
+.flight__latin { color: var(--mute); white-space: nowrap; }
+
+@media (orientation: portrait) {
+  .flight__track { font-size: 42vw; }
+  .flight__bird { width: 62vw; }
+}
+@media (max-width: 699px) {
+  .flight__track { font-size: 50vw; }
+  .flight__bird { width: 72vw; }
+  .flight__caption { gap: 12px; }
+  .flight__name { font-size: 24px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .flight__label { top: calc(var(--pad-t) + 36px); }
+  .flight__caption { gap: 10px; }
+  .flight__name { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flight { height: var(--lvh); }
+  .flight__track { display: none; }
+}

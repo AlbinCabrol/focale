@@ -1,0 +1,60 @@
+/* ───────────── La lumière ───────────── */
+.lantern { position: relative; height: calc(var(--lvh) + 4.4 * var(--svh)); background: #050506; }
+.lantern__stage {
+  /* --media-h : hauteur occupée par la photo ; --crop-x : quelle partie garder quand
+     la photo est plus large que l'écran (0 = gauche, 1 = droite). */
+  --media-h: var(--lvh); --crop-x: 0.75;
+  --plane-w: max(100vw, calc(var(--media-h) * 1024 / 683));
+  position: sticky; top: 0; height: var(--lvh); overflow: hidden; background: #050506;
+}
+
+/* Le mur, à sa taille finale (tuiles placées par Lantern.jsx) */
+.lantern__wall { position: absolute; inset: 0; visibility: hidden; transform-origin: 0 0; will-change: transform; }
+.lantern__tile { position: absolute; opacity: 0; will-change: opacity; }
+
+.lantern__plane {
+  position: absolute; width: var(--plane-w); aspect-ratio: 1024 / 683;
+  left: calc((100vw - var(--plane-w)) * var(--crop-x));
+  top: calc((var(--media-h) - var(--plane-w) * 683 / 1024) / 2);
+  transform-origin: 0 0; will-change: transform;
+}
+.lantern__image { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lantern__image--dark { opacity: 0.13; }
+.lantern__image--halo {
+  opacity: 0; will-change: opacity;
+  -webkit-mask-image: radial-gradient(circle at var(--lamp-x) var(--lamp-y), #000 6%, transparent 34%);
+  mask-image: radial-gradient(circle at var(--lamp-x) var(--lamp-y), #000 6%, transparent 34%);
+}
+.lantern__image--lit { opacity: 0; will-change: opacity; }
+.lantern__glow {
+  position: absolute; inset: 0; opacity: 0; will-change: opacity;
+  background: radial-gradient(circle at var(--lamp-x) 38%, rgba(255, 176, 66, 0.3), rgba(255, 150, 40, 0.09) 16%, transparent 34%);
+}
+.lantern__shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(5, 5, 6, 0.55), transparent 24%),
+    linear-gradient(0deg, rgba(5, 5, 6, 0.85), transparent 46%);
+}
+
+.lantern__label { position: absolute; left: var(--pad-x); top: calc(var(--pad-t) + var(--pad) + 40px); }
+.lantern__title {
+  position: absolute; left: var(--pad-x); bottom: calc(var(--under) + var(--pad-b) + var(--pad) + 44px);
+  font-family: var(--serif); font-weight: 400; font-size: clamp(56px, 8.6vw, 170px); line-height: 0.9; letter-spacing: -0.03em;
+}
+.lantern__title .line { margin: -0.14em -0.06em -0.16em; }
+.lantern__title .line > span { padding: 0.14em 0.06em 0.16em; }
+.lantern__key { color: var(--accent); }
+.lantern__caption { position: absolute; right: var(--pad-x); bottom: calc(var(--under) + var(--pad-b) + var(--pad) + 50px); text-align: right; }
+
+@media (orientation: portrait) {
+  /* photo en haut, centrée sur la lanterne ; titre dessous, dans le noir */
+  .lantern__stage { --media-h: calc(var(--lvh) * 0.76); --crop-x: 0.97; }
+  .lantern__title { font-size: 16vw; bottom: calc(var(--under) + var(--pad-b) + var(--pad) + 84px); }
+  .lantern__caption { right: auto; left: var(--pad-x); bottom: calc(var(--under) + var(--pad-b) + var(--pad) + 44px); text-align: left; }
+  .lantern__shade { background: linear-gradient(180deg, rgba(5, 5, 6, 0.55), transparent 20%), linear-gradient(0deg, #050506 24%, transparent 56%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lantern { height: var(--lvh); }
+  .lantern__title, .lantern__label, .lantern__caption { visibility: hidden; }
+}

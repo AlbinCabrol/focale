@@ -24,33 +24,25 @@ const { gsap, ScrollTrigger } = window
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // [nom, sélecteur, mesure] — y : yPercent/y (montée derrière un masque),
-// c : clip-path inset (haut), o : opacité, n : compteur numérique (textContent)
+// c : clip-path inset (haut), o : opacité
 export const GROUPS = [
   ['hero lettres', '.hero-char', 'y'],
   ['hero fondus', '.hero-fade', 'o'],
   ['nav', '.nav > *', 'y'],
-  ['manifeste label', '.mf-label > *', 'y'],
   ['séries titre', '.sr-intro .line > span', 'y'],
   ['séries légendes', '.sr-meta .line > span', 'y'],
   ['archive titre', '.ar-head .line > span', 'y'],
-  ['à propos (SplitText)', '.ab-text p > * > *', 'y'],
-  ['chiffres', '.ab-stat b', 'n'],
-  ['contact', '.ft-cta .line > span', 'y'],
+  ['bestiaire titre', '.bestiary__title .line > span', 'y'],
+  ['lumière titre', '.lantern__title .line > span', 'y'],
   ['visionneuse', '.lb-meta .line > span', 'y'],
   ['vignettes archive', '.ar-frame', 'c'],
 ]
 
 let S = null
 
-const finals = new WeakMap()
 function hidden(el, kind) {
   if (kind === 'c') { const m = (el.style.clipPath || '').match(/inset\(([\d.]+)%/); return m ? +m[1] / 100 : 0 }
   if (kind === 'o') return 1 - +gsap.getProperty(el, 'opacity')
-  if (kind === 'n') {
-    const v = parseFloat(el.textContent) || 0
-    const f = finals.get(el) ?? +el.dataset.final ?? v
-    return f ? 1 - v / f : 0
-  }
   const yp = Math.abs(+gsap.getProperty(el, 'yPercent') || 0) / 100
   const h = el.offsetHeight || 1
   const y = Math.abs(+gsap.getProperty(el, 'y') || 0) / h
@@ -95,9 +87,6 @@ function sample() {
 
 export function start() {
   stop()
-  // valeur finale des compteurs : data-final si présent
-  // (le from() a déjà écrit 0 : valeurs de src/components/About.jsx en secours)
-  document.querySelectorAll('.ab-stat b').forEach((b, i) => finals.set(b, +b.dataset.final || [42, 31, 12][i]))
   S = { t0: performance.now(), els: new Map(), log: [] }
   gsap.ticker.add(sample)
   sample()
@@ -157,7 +146,7 @@ const hiddenPane = () => new Promise((r) => { let f = 0; parent.requestAnimation
 // Rotation / redimensionnement en pleine page (harnais qa/realtime.html uniquement :
 // c'est l'iframe qui change de taille). Pour chaque section `at` (sélecteur), on s'y
 // place, on enchaîne les formats `sizes`, puis on redescend : rien ne doit se rejouer.
-export async function rotate({ sizes = [[820, 1180], [1180, 820]], at = ['.series', '.archive', '.about', '.footer'] } = {}) {
+export async function rotate({ sizes = [[820, 1180], [1180, 820]], at = ['.series', '.archive', '.lantern'] } = {}) {
   if (!parent.resize) throw new Error('ouvrir /qa/realtime.html')
   const hidden0 = hiddenPane()
   for (const sel of at) {
@@ -167,27 +156,14 @@ export async function rotate({ sizes = [[820, 1180], [1180, 820]], at = ['.serie
     for (const [w, h] of sizes) {
       parent.resize(w, h)
       // panneau masqué : le navigateur n'émet ni resize, ni change (matchMedia), ni
-      // ResizeObserver → on les simule (SplitText redécoupe sur loadingdone comme sur RO)
-      if (await hidden0) { dispatchEvent(new Event('resize')); dispatchEvent(new Event('orientationchange')); document.fonts.dispatchEvent(new Event('loadingdone')) }
+      // ResizeObserver → on les simule
+      if (await hidden0) { dispatchEvent(new Event('resize')); dispatchEvent(new Event('orientationchange')) }
       await run(1600)
     }
   }
   const max = () => document.documentElement.scrollHeight - innerHeight
   await scrollTo(0, 6000); await run(400)
   await scrollTo(max(), 4000); await run(2000)
-  return report()
-}
-
-// Polices qui finissent de charger (Google Fonts, display=swap) pendant la visite :
-// SplitText (autoSplit) redécoupe à chaque 'loadingdone'. Simulé à deux moments :
-// À propos déjà révélé, puis en pleine révélation.
-export async function fontsLate() {
-  const about = document.querySelector('.about')
-  const top = about.getBoundingClientRect().top + scrollY
-  await scrollTo(top - innerHeight * 0.1, 6000); await run(2500)
-  document.fonts.dispatchEvent(new Event('loadingdone')); await run(1500)
-  await scrollTo(top - innerHeight * 1.5, 8000); await run(300)
-  ScrollTrigger.refresh(); await run(300)
   return report()
 }
 
@@ -199,7 +175,7 @@ export async function clipCheck() {
   gsap.ticker.tick()
   const cv = document.createElement('canvas').getContext('2d')
   const masks = new Set()
-  for (const sel of ['.line', '.hero-char-wrap', '.ft-char-wrap', '.mf-label', '.ab-text p > *']) document.querySelectorAll(sel).forEach((m) => masks.add(m))
+  for (const sel of ['.line', '.hero-char-wrap']) document.querySelectorAll(sel).forEach((m) => masks.add(m))
   const out = []
   for (const m of masks) {
     const cp = getComputedStyle(m).clipPath !== 'none' // masques en clip-path : seul le bord bas coupe (cf. styles.css)

@@ -9,7 +9,7 @@ Tu es un architecte front exigeant (BEM, CSS modulaire, React). Ta mission : con
 1. **Orienté composant** : un dossier par composant, styles colocalisés et importés par le composant.
    ```
    src/
-     components/Series/Series.jsx + Series.css   (idem Hero, Manifesto, Focus, Archive, About, Footer, Nav, Hud, Cursor, Preloader…)
+     components/Series/Series.jsx + Series.css   (idem Hero, Focus, Archive, Nav, Hud, Cursor, Preloader…)
      styles/tokens.css      variables (:root : couleurs, typo, espacements, courbes)
      styles/base.css        reset, html/body, éléments nus
      styles/utilities.css   utilitaires transverses, préfixés u- (ex. u-visually-hidden)

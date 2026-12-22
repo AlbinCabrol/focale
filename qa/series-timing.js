@@ -22,7 +22,7 @@ export async function timing() {
   await run(3000)
   const sp = ScrollTrigger.getById('series'), fp = ScrollTrigger.getById('focus')
   const H = innerHeight, W = innerWidth
-  const manifesto = document.querySelector('.manifesto'), h2 = document.querySelector('.sr-intro h2')
+  const curtain = document.querySelector('.dive__stage'), h2 = document.querySelector('.sr-intro h2')
   const cards = document.querySelectorAll('.sr-card'), last = cards[cards.length - 1]
   const frame = last.querySelector('.sr-frame'), num = last.querySelector('.sr-num'), inner = document.querySelector('.sr-inner')
 
@@ -30,7 +30,7 @@ export async function timing() {
   let revealU = null, offsetAtReveal = null
   for (let u = 0; u <= 1; u += 0.01) {
     window.scrollTo(0, sp.start + u * H); settle()
-    const t = h2.getBoundingClientRect(), mb = manifesto.getBoundingClientRect().bottom
+    const t = h2.getBoundingClientRect(), mb = curtain.getBoundingClientRect().bottom
     if (mb < (t.top + t.bottom) / 2) { revealU = +u.toFixed(2); break }
   }
   window.scrollTo(0, sp.start + H); settle()

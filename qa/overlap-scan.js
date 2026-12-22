@@ -182,7 +182,12 @@ export async function scan({ steps = 90, warm = 7000 } = {}) {
     const y = Math.round((max * i) / steps)
     window.scrollTo(0, y); settle()
     const restPins = pins.filter((p) => p.isActive).map((p) => p.pin)
-    const atRest = (el) => restPins.some((pin) => pin.contains(el)) || (y < H * 0.05 && !!el.closest('.hero'))
+    // sections collées en CSS (position: sticky) : Envol, La lumière
+    const stuck = [...document.querySelectorAll('[data-sticky]')].filter((s) => {
+      const r = s.parentElement.getBoundingClientRect()
+      return r.top < -1 && r.bottom > H + 1
+    })
+    const atRest = (el) => [...restPins, ...stuck].some((pin) => pin.contains(el)) || (y < H * 0.05 && !!el.closest('.hero'))
     const texts = textAtoms().filter(visible).map((el) => ({ el, name: label(el), fixed: !!el.closest('.nav, .hud'), rest: false, rects: textRects(el) }))
       .map((a) => ({ ...a, rest: a.fixed || atRest(a.el), rects: a.rects.filter((r) => r.b > 0 && r.t < H && r.r > 0 && r.l < W) }))
       .filter((a) => a.rects.length)
@@ -197,7 +202,7 @@ export async function scan({ steps = 90, warm = 7000 } = {}) {
     for (let a = 0; a < texts.length; a++) {
       const A = texts[a]
       // bord de l'écran (la piste horizontale des Séries défile volontairement hors champ)
-      if (!A.fixed && !A.el.closest('.sr-track, .ft-marquee, .fc-l, .fc-r') && (() => { const c = clippedRect(A.el); return c && (c.l < -1 || c.r > W + 1) })()) add('coupé par le bord', A.name, '', y)
+      if (!A.fixed && !A.el.closest('.sr-track, .fc-l, .fc-r, .flight__track, .hero-title') && (() => { const c = clippedRect(A.el); return c && (c.l < -1 || c.r > W + 1) })()) add('coupé par le bord', A.name, '', y)
       for (let b = a + 1; b < texts.length; b++) {
         const B = texts[b]
         if (A.el.contains(B.el) || B.el.contains(A.el)) continue

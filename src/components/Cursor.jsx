@@ -18,9 +18,18 @@ export default function Cursor() {
     let current = null
     let shown = false // n'anime l'apparition qu'une fois (pas un tween par mouvement de souris)
 
+    // Écran tactile d'un ordinateur hybride : le doigt ne déplace pas le curseur
+    // (il resterait posé sur la photo touchée), il le masque.
+    const touch = (e) => e.pointerType === 'touch'
     const move = (e) => {
+      if (touch(e)) return
       dx(e.clientX); dy(e.clientY); rx(e.clientX); ry(e.clientY)
       if (!shown) { shown = true; gsap.to([dot.current, ring.current], { opacity: 1, duration: 0.3, overwrite: 'auto' }) }
+    }
+    // Libellé : à chaque changement d'élément sous la souris — y compris quand c'est la
+    // page qui bouge dessous (défilement, visionneuse qui se ferme) et pas la souris.
+    const over = (e) => {
+      if (touch(e)) return
       const t = e.target.closest?.('[data-cursor], a, button')
       const text = t?.dataset?.cursor ?? (t ? '' : null)
       if (text === current) return
@@ -30,10 +39,15 @@ export default function Cursor() {
       ring.current.classList.toggle('is-link', text === '')
     }
     const leave = () => { shown = false; gsap.to([dot.current, ring.current], { opacity: 0, duration: 0.3, overwrite: 'auto' }) }
+    const down = (e) => { if (touch(e) && shown) leave() }
     window.addEventListener('pointermove', move)
+    document.addEventListener('pointerover', over)
+    document.addEventListener('pointerdown', down)
     document.addEventListener('pointerleave', leave)
     return () => {
       window.removeEventListener('pointermove', move)
+      document.removeEventListener('pointerover', over)
+      document.removeEventListener('pointerdown', down)
       document.removeEventListener('pointerleave', leave)
     }
   }, [])

@@ -1,0 +1,74 @@
+/* ───────────── Bestiaire ───────────── */
+.bestiary {
+  --row: 25svh;              /* distance entre deux noms */
+  --focus-line: 50;          /* ligne de lecture, en % de la petite fenêtre (cf. Bestiary.jsx) */
+  --line-y: calc(var(--svh) * var(--focus-line) / 100);
+  position: relative; background: var(--bg);
+}
+.bestiary__head { padding: 24vh var(--pad-x) 14vh; }
+.bestiary__label { color: var(--mute); margin-bottom: 4vh; }
+.bestiary__title {
+  font-family: var(--serif); font-weight: 400;
+  font-size: clamp(72px, 14vw, 260px); line-height: 0.84; letter-spacing: -0.035em;
+}
+/* masques agrandis : jambages entiers (même recette que les autres grands titres) */
+.bestiary__title .line { margin: -0.14em -0.06em -0.16em; }
+.bestiary__title .line > span { padding: 0.14em 0.06em 0.16em; }
+
+.bestiary__body { position: relative; }
+/* Trois couches superposées : teinte (0), noms (1), photo (2). Chaque élément collé
+   coulisse dans un rail de la hauteur de la section : il ne peut pas en déborder. */
+.bestiary__rail { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.bestiary__rail--front { z-index: 2; }
+.bestiary__stage { position: sticky; top: 0; height: var(--lvh); background: var(--bg); }
+.bestiary__viewer { position: sticky; top: 0; height: var(--lvh); }
+.bestiary__frame {
+  position: absolute; overflow: hidden; pointer-events: auto;
+  right: var(--pad-x); width: 43vw;
+  top: calc(var(--pad-t) + var(--pad) + 48px); bottom: calc(var(--under) + var(--pad-b) + var(--pad) + 40px);
+}
+.bestiary__layer { position: absolute; inset: 0; overflow: hidden; background: var(--bg); will-change: clip-path; }
+.bestiary__image { width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+
+/* Le premier nom est sur la ligne de lecture quand la photo se met en place,
+   le dernier y est encore quand elle repart. */
+.bestiary__list {
+  position: relative; z-index: 1;
+  padding: calc(var(--line-y) - var(--row) / 2) var(--pad-x) calc(var(--lvh) - var(--line-y) - var(--row) / 2 + 12svh);
+}
+.bestiary__row {
+  height: var(--row); display: grid; align-content: center;
+  grid-template-columns: 4ch minmax(0, 1fr); column-gap: 18px;
+}
+.bestiary__index { color: var(--accent); padding-top: 0.9em; }
+.bestiary__name {
+  font-family: var(--serif); font-weight: 400; white-space: nowrap;
+  font-size: clamp(24px, 4.5vw, 104px); line-height: 1.05; letter-spacing: -0.025em;
+}
+.bestiary__note { grid-column: 2; color: var(--mute); padding-top: 12px; }
+.bestiary__latin { font-style: normal; color: var(--fg); }
+
+@media (orientation: portrait) {
+  .bestiary { --row: 19svh; --focus-line: 77; }
+  .bestiary__head { padding: 18vh var(--pad-x) 10vh; }
+  .bestiary__title { font-size: 18vw; }
+  /* photo bord à bord en haut, les noms glissent dessous */
+  .bestiary__frame { left: 0; right: 0; width: auto; top: 0; bottom: auto; height: calc(var(--svh) * 0.6); }
+  /* la nav passe sur la photo : léger dégradé pour qu'elle reste lisible */
+  .bestiary__frame::after {
+    content: ''; position: absolute; inset: 0 0 auto; height: 150px;
+    background: linear-gradient(180deg, rgba(12, 11, 9, 0.72), rgba(12, 11, 9, 0.4) 40%, transparent);
+  }
+  .bestiary__name { font-size: 8.4vw; }
+}
+@media (max-width: 699px) {
+  .bestiary { --row: 20svh; }
+  .bestiary__row { grid-template-columns: 2ch minmax(0, 1fr); column-gap: 14px; }
+  .bestiary__name { font-size: 8vw; }
+  .bestiary__index { padding-top: 0.5em; }
+  .bestiary__note { font-size: 10px; padding-top: 8px; }
+}
+/* Téléphone couché */
+@media (orientation: landscape) and (max-height: 560px) {
+  .bestiary { --row: 40svh; }
+}

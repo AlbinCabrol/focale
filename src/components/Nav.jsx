@@ -4,12 +4,11 @@ import { smallVH } from '../lib/viewport'
 
 const links = [
   ['Séries', '#series'],
+  ['Bestiaire', '#bestiary'],
   ['Archive', '#archive'],
-  ['Le photographe', '#about'],
-  ['Contact', '#contact'],
 ]
 
-export function Roll({ children }) {
+function Roll({ children }) {
   return (
     <span className="roll">
       <span>{children}</span>
@@ -32,20 +31,28 @@ export default function Nav({ ready }) {
 
   const go = (e, href) => {
     e.preventDefault()
-    // Séries : la section est posée sous le manifeste (rideau) → on vise
+    const section = document.querySelector(href)
+    // Séries : la section est posée sous la Traversée (rideau) → on vise
     // l'instant où le rideau est levé et la piste en place, pas le haut caché.
     const series = href === '#series' && ScrollTrigger.getById('series')
     const target = series ? series.start + smallVH() : href // durée du rideau (Series.jsx)
-    getLenis().scrollTo(target, { duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4) })
+    getLenis().scrollTo(target, {
+      duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4),
+      // Clavier, lecteur d'écran : la suite de la lecture part de la section atteinte,
+      // pas du menu. (Pas appelé si l'utilisateur reprend la main en route.)
+      onComplete: () => {
+        section.tabIndex = -1
+        section.focus({ preventScroll: true })
+      },
+    })
   }
 
   return (
     <header ref={root}>
       <nav className="nav" aria-label="Navigation principale">
-        <a href="#top" className="nav-logo" aria-label="Focale — retour en haut de page" onClick={(e) => go(e, 0)}>
+        <a href="#top" className="nav-logo" aria-label="Focale — retour en haut de page" onClick={(e) => go(e, '#top')}>
           Focale<sup>®</sup>
         </a>
-        <span className="nav-mid mono">(Portfolio — 1984/2026)</span>
         <ul className="nav-links">
           {links.map(([label, href]) => (
             <li key={href}>

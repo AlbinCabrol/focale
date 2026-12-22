@@ -5,7 +5,7 @@ Portfolio photo animé, niveau « Awwwards », réalisé pour le père du propri
 Le propriétaire (Albin) débute avec Claude Code : explique simplement, en français.
 
 - En ligne : https://albincabrol.github.io/focale/ (repo `AlbinCabrol/focale`, public, branche `main`)
-- Stack : Vite + React 19 + GSAP 3 (ScrollTrigger, SplitText, `useGSAP`) + Lenis
+- Stack : Vite + React 19 + GSAP 3 (ScrollTrigger, `useGSAP`) + Lenis
 
 ## Commandes (Windows)
 Node n'est pas dans le PATH de Git Bash :
@@ -25,16 +25,25 @@ Serveur de dev : `preview_start` avec le nom `focale` (`.claude/launch.json`), h
 
 ## Conventions de code
 - **Cible** : architecture orientée composants (un dossier par composant, JSX + CSS colocalisés), **CSS en BEM**, **tous les noms machines en anglais** (classes, ids, fichiers, variables, clés). Texte visible, aria/alt et commentaires restent en **français**.
-- ⚠️ Conversion BEM **prévue** (agent `bem-architect`) : tant qu'elle n'est pas faite, le code utilise encore des préfixes abrégés (`sr-` séries, `fc-` focus, `ar-` archive, `ab-` à propos, `ft-` footer, `pl-` preloader, `mf-` manifeste, `lb-` visionneuse). **Mettre ce fichier à jour après la conversion.**
+- ⚠️ Conversion BEM **prévue** (agent `bem-architect`) : tant qu'elle n'est pas faite, le code utilise encore des préfixes abrégés (`sr-` séries, `fc-` focus, `ar-` archive, `pl-` preloader, `lb-` visionneuse). **Mettre ce fichier à jour après la conversion.**
 - Animations : sélecteurs GSAP sur des **classes**, jamais sur des balises (les balises de titre ont été revues pour l'accessibilité).
 - Langage de mouvement commun : `MOTION` dans `src/lib/smooth.js` (révélations de lignes et d'images). Ne pas réinventer des durées/courbes par section.
 - Orange (`--accent`) en **petites touches** uniquement : repères (numéros de section, progression, flèches) et mots clés en italique. Jamais de surfaces, jamais dans la nav ni le HUD (`mix-blend-mode: difference` → l'orange y vire au bleu).
 - Un seul `h1` (hero), hiérarchie de titres continue, sections reliées par `aria-labelledby`.
-- Photos : `src/data/photos.js` — vraies photos dans `public/photos/` via `photo('fichier.jpg', largeur, hauteur)` (placeholders picsum pour l'instant).
+- Photos : `src/data/photos.js` — 12 vraies photos dans `public/photos/` (pour l'instant en 1024 px : les originaux HD sont à demander à Albin ; même nom de fichier = rien d'autre à changer). `focal` = point du sujet, gardé dans tous les recadrages (`position`, zoom du hero, diaphragme sur l'œil du lièvre, départ de « Faire le point »).
+- **Ne rien inventer sur les photos** (lieu, date, réglages) : légendes = ce qu'on voit + nom d'espèce. À confirmer par Albin : noms d'espèces.
+- Nouvelles sections : `src/components/<Nom>/<Nom>.jsx + .css`, BEM (`Dive`, `Bestiary`, `Flight`, `Lantern` suivent déjà la cible). Scènes collées en CSS (`position: sticky` sur un élément `data-sticky`, reconnu par `overlap-scan.js`) plutôt qu'un pin ScrollTrigger : rien à recalculer, pas d'ordre de refresh.
+
+## Ordre des sections
+Hero → Traversée (sans numéro) → (01) Séries → (02) Faire le point → (03) Bestiaire → (04) Envol → (05) Archive → (06) La lumière, qui finit la page sur le mur de photos.
+- **Hero + Traversée** (`Dive`) : `.dive` commence SOUS `.hero-wrap` (marge négative) ; le hero, collé, zoome puis s'efface dessus. Vraie perspective : taille = 1 / distance, seule la caméra avance (`camera(q)`). Les cadres sont opaques, c'est l'image dedans qui sort de l'ombre (sinon les photos se voient les unes à travers les autres). `id="top"` est sur l'enveloppe, pas sur la section collée.
+- **Bestiaire** : UNE seule timeline scrubbée pour toute la liste (un déclencheur par ligne se disputait la teinte et les images lors d'un saut). Un élément sticky avec marge négative déborde de sa section → rails `position: absolute; inset: 0`.
+- **Envol** : `render(p)` calcule tout ; oiseau détouré + fond sans oiseau générés par `tools/cutout.mjs`. La photo d'origine prend le relais à la fin.
+- **La lumière** : trois tirages superposés (sombre, halo, entier), seule l'opacité change ; puis zoom arrière autour d'un point fixe commun à la lanterne et au mur (`wallLayout.js` place les rangées de `wall`, photos.js).
 
 ## Séquence centrale (fragile, très travaillée)
-Manifeste → Séries → « Faire le point », **sans aucun arrêt de mouvement** :
-1. **Rideau** : `.series-wrap` est posée SOUS la fin du manifeste (marge négative, z-index inférieur) ; le manifeste se lève (un peu plus vite que le scroll) et découvre les Séries, déjà épinglées. Chaque ligne du titre « Cinq regards, un monde. » ne s'anime qu'une fois **entièrement découverte**.
+Traversée → Séries → « Faire le point », **sans aucun arrêt de mouvement** :
+1. **Rideau** : `.series-wrap` est posée SOUS la fin de la Traversée (marge négative, z-index inférieur) ; sa dernière photo, plein écran, se lève (un peu plus vite que le scroll) et découvre les Séries, déjà épinglées. Chaque ligne du titre « Cinq regards, un monde. » ne s'anime qu'une fois **entièrement découverte**.
 2. **Horizontal** : vitesse continue 0 → 1 → 0 px par px de scroll (glissements d'entrée/sortie proportionnés à la LARGEUR de l'écran).
 3. **Diaphragme** : hexagone qui se referme sur la dernière photo, une fois celle-ci entière (plus tôt sur desktop/souris qu'en tactile). « Faire le point » est posée SOUS les Séries et épinglée dès le début du diaphragme.
 Pièges connus :
@@ -48,6 +57,8 @@ Dans la console du site local : `const m = await import('/qa/xxx.js')`
 - `overlap-scan.js` → `scan()` : chevauchements texte/texte, texte/ligne, texte/UI fixe, texte coupé. **Objectif : 0 sur tous les formats.**
 - `series-timing.js` → `timing()` : rythme de la séquence Séries (rideau, diaphragme, vitesse, relais).
 - `intro-reveal.js` → `check()` : lignes du titre des Séries jouées seulement une fois découvertes.
+- `scenes.js` → `check()` : Traversée et mur final (couverture de l'écran, mur rangé, à-coups) ; `fps()` : fluidité réelle, panneau visible.
+- `lightbox.js` → `check()` : 9 scénarios de la visionneuse, tous `ok: true`.
 - Autres scripts ajoutés par les agents : voir l'en-tête de chaque fichier.
 
 ## Agents (`.claude/agents/`)
@@ -55,6 +66,7 @@ Dans la console du site local : `const m = await import('/qa/xxx.js')`
 Orchestration : chaque agent ouvre **son propre onglet** navigateur ; deux agents ne modifient jamais les mêmes fichiers en même temps (`bem-architect` toujours **seul**) ; relire et revérifier leur travail avant de proposer une publication.
 
 ## Historique des choix validés par Albin
+- **Le site montre les photos, il ne décrit pas son père** : pas de paragraphe, pas de biographie ni de chiffres, pas de contact ni d'appel à l'action (« Faites défiler », « Découvrir »…). Seuls restent les titres courts des scènes et les légendes. Manifeste, À propos et pied de page ont été retirés pour cette raison : ne pas les réintroduire.
 - Police titres **Bodoni Moda** (Instrument Serif refusée) ; Geist / Geist Mono pour le texte.
 - Pas de maquettes Figma : itération directe dans le code.
 - Diaphragme hexagonal de sortie des Séries : validé et apprécié (ne pas le remplacer).

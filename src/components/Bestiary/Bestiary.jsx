@@ -111,6 +111,10 @@ export default function Bestiary() {
         const pos = listAt(clamp01(state.p) * (enter + last) - enter, enter)
         list.style.transform = `translate3d(0, ${(-pos * row).toFixed(2)}px, 0)`
         tl.time(pos + LEAD)
+        // Seules la photo en cours et ses voisines sont dessinées ; les autres sont recouvertes ou
+        // pas encore ouvertes. (opacity et non visibility : leurs textes restent lus par les
+        // lecteurs d'écran. Mouvement réduit : l'opacité sert déjà au fondu.)
+        if (!calm) layers.forEach((layer, i) => { layer.style.opacity = Math.abs(i - Math.round(pos)) > 1 ? 0 : 1 })
       }
       measure(); render()
       gsap.to(state, {

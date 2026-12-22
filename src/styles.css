@@ -110,6 +110,12 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 
 /* ───────────── Preloader ───────────── */
 .pl { position: fixed; inset: 0; z-index: 200; }
+/* Invisible (opacité 0,001) : prépare pendant l'intro la carte graphique aux dégradés agrandis de
+   « La lumière ». Sinon elle s'arrête un instant en y arrivant, à la toute première visite. */
+.pl::after {
+  content: ""; position: absolute; inset: 0; opacity: 0.001; will-change: opacity, transform;
+  transform: scale(1.14); background: radial-gradient(#fff, #888 16%, transparent 34%);
+}
 .pl-panel { position: absolute; left: 0; right: 0; height: 50.5%; background: var(--bg-2); }
 .pl-panel.top { top: 0; border-bottom: 1px solid var(--line); }
 .pl-panel.bot { bottom: 0; }
@@ -162,7 +168,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .hud-rec { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: rec 1.6s infinite; }
 @keyframes rec { 50% { opacity: 0.2; } }
 .hud-bar { height: 1px; background: var(--line); position: relative; overflow: hidden; }
-.hud-bar i { position: absolute; inset: 0; background: var(--fg); transform-origin: left; transform: scaleX(0); }
+.hud-bar i { position: absolute; inset: 0; background: var(--fg); transform-origin: left; transform: scaleX(0); will-change: transform; }
 
 /* ───────────── Hero ───────────── */
 /* Collé pendant une hauteur de défilement : on entre dans la photo (Hero.jsx), et la
@@ -235,7 +241,10 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .sr-card:nth-of-type(even) { align-self: flex-start; margin-top: 13vh; }
 .sr-card:nth-of-type(odd) { align-self: flex-end; margin-bottom: 12vh; }
 .sr-frame { position: relative; overflow: hidden; }
-.sr-frame img { position: absolute; top: 0; left: -10%; width: 120%; height: 100%; object-fit: cover; transition: filter 0.8s; }
+/* will-change : la photo glisse dans son cadre sur son propre calque ; sinon c'est toute la
+   piste (plusieurs écrans de large) qui est repeinte à chaque image. background : invisible
+   sous la photo ; sans lui, le navigateur l'agrandirait à la volée, un peu moins nette. */
+.sr-frame img { position: absolute; top: 0; left: -10%; width: 120%; height: 100%; object-fit: cover; transition: filter 0.8s; will-change: transform; background: var(--bg-2); }
 @media (hover: hover) { .sr-card:hover .sr-frame img { filter: brightness(1.12); } }
 .sr-num {
   position: absolute; top: -0.62em; right: -0.18em; z-index: 2;
@@ -350,7 +359,9 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 
 /* Écrans tactiles : on économise la batterie */
 @media (hover: none) {
-  .grain { animation: none; }
+  /* Immobile : le calque n'a pas à faire 3 × 3 écrans. 200 px de marge = une tuile du motif,
+     qui garde la même place à l'écran (il partait d'un écran plus haut et plus à gauche). */
+  .grain { animation: none; inset: -200px; width: auto; height: auto; background-position: -100vw calc(-1 * var(--lvh)); }
 }
 
 /* iPad couché et petits portables */

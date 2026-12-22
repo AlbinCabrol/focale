@@ -40,6 +40,15 @@ export default function Series() {
     const desktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches
     const IRIS_AT = () => 2 * DO() * (desktop ? 0.5 : 0.8)
     const exitLen = () => IRIS_AT() + H()
+    // Les mêmes mesures, gardées d'un recalcul à l'autre (resetLift les oublie) : les relire à
+    // chaque image, juste après avoir écrit des styles, obligeait le navigateur à refaire sa
+    // mise en page plusieurs fois par image.
+    let kept = null
+    const geo = () => (kept ??= {
+      w: W(), h: H(), di: DI(), dout: DO(), irisAt: IRIS_AT(), exit: exitLen(),
+      stage: inner.offsetHeight, // hauteur RÉELLE du calque (grande fenêtre)
+      cx: W() / 2 + eyeDX(), cy: lastCY(),
+    })
     // Course horizontale : elle s'arrête quand le centre de la dernière photo est
     // à W/2 + DO ; la sortie le ramène ensuite au centre de l'écran en freinant.
     const dist = () => Math.max(0, lastCX() - W() / 2 - DO())
@@ -89,31 +98,33 @@ export default function Series() {
     const clamp = gsap.utils.clamp(0, 1)
     const paint = () => {
       const w = W()
-      for (const c of cards) {
-        const r = c.card.getBoundingClientRect()
+      // toutes les lectures d'abord, les écritures ensuite : une seule mise en page par image
+      const rects = cards.map((c) => c.card.getBoundingClientRect())
+      cards.forEach((c, i) => {
+        const r = rects[i]
         // masque : s'ouvre pendant que le bord gauche passe de 105 % à 45 % de l'écran
         const k = clamp((1.05 * w - r.left) / (0.6 * w))
-        const clip = `inset(0% 0% 0% ${((1 - k) * 100).toFixed(2)}%)`
+        const clip = k === 1 ? 'none' : `inset(0% 0% 0% ${((1 - k) * 100).toFixed(2)}%)`
         if (clip !== c.clip) { c.clip = clip; c.frame.style.clipPath = clip }
         // parallaxe interne de l'image, de l'entrée à la sortie de l'écran
         gsap.set(c.img, { xPercent: -10 + 20 * clamp((w - r.left) / (w + r.width)) })
         if (!c.shown && r.left < 0.7 * w) { c.shown = true; c.meta.play() }
-      }
+      })
     }
 
     // Rideau : la scène de la Traversée (collée, posée au-dessus) se lève un peu plus vite
     // que le défilement, départ en douceur (lib/curtain.js) → le centre de l'écran est
     // découvert vers u ≈ 0,39 au lieu de 0,5 ; son bas est le bord du rideau.
     const curtain = document.querySelector('.dive__stage')
-    const lift = (u) => curtain && gsap.set(curtain, { y: -H() * curtainLift(u) })
+    const lift = (u) => curtain && gsap.set(curtain, { y: -geo().h * curtainLift(u) })
     // Avant chaque recalcul, la Traversée revient à sa place (ses propres
     // déclencheurs se mesurent sans ce décalage) ; il est réappliqué ensuite.
-    const resetLift = () => curtain && gsap.set(curtain, { y: 0 })
+    const resetLift = () => { kept = null; if (curtain) gsap.set(curtain, { y: 0 }) }
     ScrollTrigger.addEventListener('refreshInit', resetLift)
 
     let u = 0, s = 0 // s : px parcourus dans la sortie
     const glideTo = () => {
-      const h = H(), di = DI(), dout = DO()
+      const { h, di, dout } = geo()
       const a = clamp((u * h - (h - 2 * di)) / (2 * di))
       const b = clamp(s / (2 * dout))
       gsap.set(glide, {
@@ -150,9 +161,8 @@ export default function Series() {
     // au centre, puis un diaphragme hexagonal (6 lamelles) se referme en
     // tournant SUR elle. Autour : « Faire le point », posée dessous, se découvre.
     const shut = (p) => {
-      // h : hauteur RÉELLE du calque (grande fenêtre) → au départ l'hexagone couvre
-      // aussi la bande sous la barre de Safari
-      const w = W(), h = inner.offsetHeight, cx = w / 2 + eyeDX(), cy = lastCY()
+      // h : hauteur du calque → au départ l'hexagone couvre aussi la bande sous la barre de Safari
+      const { w, stage: h, cx, cy } = geo()
       const far = Math.max(Math.hypot(cx, cy), Math.hypot(w - cx, cy), Math.hypot(cx, h - cy), Math.hypot(w - cx, h - cy))
       const R0 = far / Math.cos(Math.PI / 6) + 4 // l'hexagone couvre tout l'écran au départ
       const e = p * p * (3 - 2 * p) // smoothstep
@@ -161,12 +171,15 @@ export default function Series() {
         const a = rot + (k * Math.PI) / 3
         return `${(cx + r * Math.cos(a)).toFixed(1)}px ${(cy + r * Math.sin(a)).toFixed(1)}px`
       })
-      gsap.set(inner, { clipPath: p <= 0 ? 'none' : `polygon(${pts.join(',')})`, scale: 1 - 0.08 * e })
+      // Fermé : plus rien à voir, le calque n'est plus dessiné (opacity et non visibility : le
+      // texte des Séries reste lu par les lecteurs d'écran) pendant que « Faire le point » s'ouvre.
+      gsap.set(inner, { clipPath: p <= 0 ? 'none' : `polygon(${pts.join(',')})`, scale: 1 - 0.08 * e, opacity: p < 1 ? 1 : 0 })
     }
     const exit = (self) => {
-      s = self.progress * exitLen()
+      const { exit: length, irisAt, h } = geo()
+      s = self.progress * length
       glideTo()
-      shut(clamp((s - IRIS_AT()) / H()))
+      shut(clamp((s - irisAt) / h))
     }
     ScrollTrigger.create({
       start: at(() => H() + dist()),

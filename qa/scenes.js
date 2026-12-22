@@ -4,6 +4,7 @@
 //    const S = await import('/qa/scenes.js')
 //    await S.check()    // couverture de l'écran, mur rangé, continuité des mouvements
 //    await S.reading()  // Bestiaire : défilement pendant lequel chaque espèce est entièrement lisible
+//    await S.grid()     // Archive : aucune photo seule en bas de la grille
 //    await S.fps()      // fluidité réelle (panneau VISIBLE) : durée des images pendant un défilement
 //
 //  - rideau    : quand les Séries s'épinglent, la dernière photo couvre tout l'écran ; puis son
@@ -124,6 +125,26 @@ export async function reading({ step = 6 } = {}) {
   }
   go(0)
   return { format: `${document.documentElement.clientWidth}x${H}`, px: seen, ecrans: seen.map((s) => round(s / H, 2)) }
+}
+
+// Archive : la dernière photo de chaque colonne, telle qu'on la voit quand le bas de la grille
+// est au milieu de l'écran (les colonnes glissent, leur écart dépend du défilement).
+// partage : part de la photo la plus basse qui a des voisines à côté d'elle, dans CHAQUE
+// autre colonne (1 = toute sa hauteur ; 0 = elle est seule)
+export async function grid() {
+  await run(500)
+  const el = $('.ar-grid'), H = innerHeight
+  go(el.getBoundingClientRect().bottom + scrollY - H * 0.6)
+  const last = [...document.querySelectorAll('.ar-col')].map((c) => c.lastElementChild.querySelector('.ar-frame').getBoundingClientRect())
+  const low = last.reduce((a, b) => (b.bottom > a.bottom ? b : a))
+  const shared = last.filter((r) => r !== low).map((r) => Math.max(0, Math.min(r.bottom, low.bottom) - Math.max(r.top, low.top)) / low.height)
+  const res = {
+    format: `${document.documentElement.clientWidth}x${H}`, photos: document.querySelectorAll('.ar-item').length,
+    colonnes: last.length, partage: round(Math.min(...shared), 2),
+    ecartDesBas: round((Math.max(...last.map((r) => r.bottom)) - Math.min(...last.map((r) => r.bottom))) / H, 2),
+  }
+  go(0)
+  return res
 }
 
 // Défilement continu à vitesse constante, une mesure par image affichée

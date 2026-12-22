@@ -91,7 +91,7 @@ export default function Lantern() {
       const spread = smoothstep(0.19, 0.42, p) // la lumière gagne la scène
       const back = smoothstep(0.5, 0.94, p) // on recule
       const text = 1 - smoothstep(0.49, 0.6, p)
-      halo.style.opacity = spark
+      halo.style.opacity = spread < 1 ? spark : 0 // recouvert par la photo éclairée : plus dessiné
       lit.style.opacity = spread
       glow.style.opacity = spark * (1 - 0.55 * spread) * (1 - back)
       key.style.opacity = lerp(0.14, 1, spark)

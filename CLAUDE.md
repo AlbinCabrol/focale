@@ -40,6 +40,7 @@ Hero → Traversée (sans numéro) → (01) Séries → (02) Faire le point → 
 - **Hero + Traversée** (`Dive`) : `.dive` commence SOUS `.hero-wrap` (marge négative) ; le hero, collé, zoome puis s'efface dessus. Vraie perspective : taille = 1 / distance, seule la caméra avance (`camera(q)`). Les cadres sont opaques, c'est l'image dedans qui sort de l'ombre (sinon les photos se voient les unes à travers les autres). `id="top"` est sur l'enveloppe, pas sur la section collée.
 - **Bestiaire** : UNE scène collée, UNE timeline pour toute la liste (un déclencheur par ligne se disputait la teinte et les images lors d'un saut). La liste ne suit pas le défilement : `listAt()` la fait avancer d'un nom à l'autre, avec un **temps de lecture** pour chaque espèce (`STEP`, `READ` ; `STEP` et `READ` sont repris dans le CSS). Albin trouvait le défilé 1:1 trop rapide : ne pas descendre sous ~0,5 écran de lecture (`scenes.js` → `reading()`).
 - **Envol** : `render(p)` calcule tout ; oiseau détouré + fond sans oiseau générés par `tools/cutout.mjs`. La photo d'origine prend le relais à la fin.
+- **Archive** : 10 photos, sans la mésange ni la lanterne (elles ont leur scène juste avant et juste après ; demande d'Albin pour la lanterne). Nombre et ordre choisis pour que les colonnes (3 en paysage, 2 en portrait) finissent ensemble, **jamais une photo seule en bas** : toute modification de `archive` (photos.js) se vérifie avec `scenes.js` → `grid()` sur tous les formats (`partage` ≥ 0,5).
 - **La lumière** : trois tirages superposés (sombre, halo, entier), seule l'opacité change ; puis zoom arrière autour d'un point fixe commun à la lanterne et au mur (`wallLayout.js` place les rangées de `wall`, photos.js). **Clôture** (`CLOSING`) : les photos s'éteignent, un hexagone se referme sur la lanterne, « Focale » remonte à la place exacte du hero. Demandée par Albin (fin trop brusque sans elle).
 
 ## Séquence centrale (fragile, très travaillée)
@@ -54,12 +55,20 @@ Pièges connus :
 - Pas de `loading="lazy"` sur les cartes des Séries (elles arrivent par le côté).
 - Toute animation dont la vitesse change brutalement ou qui joue sur du texte encore caché a été signalée comme « clunky » par Albin.
 
+## Performances (cible : iPad)
+- Séries : chaque photo a son propre calque (`will-change` sur `.sr-frame img`), sinon toute la piste est redessinée à chaque image. Les mesures sont gardées dans `geo()` et oubliées à chaque `refreshInit` : toute nouvelle mesure lue pendant le défilement passe par là.
+- Ce qui est recouvert n'est plus dessiné : **opacité 0 ou 1, jamais entre les deux** (piège Firefox), et pas `visibility` (le texte doit rester lu par les lecteurs d'écran).
+- `.pl::after` (invisible) prépare la carte graphique aux dégradés de « La lumière » pendant l'intro : sans lui, accroc de ~0,2 s à la première arrivée (mesuré dans Chrome). Ne pas le retirer.
+- Essayé puis écarté : photos des Séries calées sur les pixels (à-coups à vitesse lente), calques dédiés pour les colonnes de l'archive et le dégradé de « Faire le point » (rendu modifié).
+- Vérifier la fidélité sur les **moments clés** seulement : Albin trouve la comparaison image par image de toute la page excessive.
+- Quand les photos HD arriveront : prévoir plusieurs tailles (`srcset`), presque toutes les photos se chargent dès le départ.
+
 ## Contrôles qualité (dossier `qa/`, dev uniquement, pas dans la build)
 Dans la console du site local : `const m = await import('/qa/xxx.js')`
 - `overlap-scan.js` → `scan()` : chevauchements texte/texte, texte/ligne, texte/UI fixe, texte coupé. **Objectif : 0 sur tous les formats.**
 - `series-timing.js` → `timing()` : rythme de la séquence Séries (rideau, diaphragme, vitesse, relais).
 - `intro-reveal.js` → `check()` : lignes du titre des Séries jouées seulement une fois découvertes.
-- `scenes.js` → `check()` : Traversée, mur final et clôture (couverture de l'écran, départ du rideau, mur rangé, à-coups) ; `reading()` : temps de lecture de chaque espèce ; `fps()` : fluidité réelle, panneau visible.
+- `scenes.js` → `check()` : Traversée, mur final et clôture (couverture de l'écran, départ du rideau, mur rangé, à-coups) ; `reading()` : temps de lecture de chaque espèce ; `grid()` : bas de la grille de l'archive ; `fps()` : fluidité réelle, panneau visible.
 - `lightbox.js` → `check()` : 9 scénarios de la visionneuse, tous `ok: true`.
 - Autres scripts ajoutés par les agents : voir l'en-tête de chaque fichier.
 

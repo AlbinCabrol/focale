@@ -97,7 +97,7 @@ export const dive = {
 }
 
 // Une photo de couverture par série ; count = nombre réel de photos de la série
-// dans l'archive. La dernière est celle sur laquelle le diaphragme se referme :
+// sur le site. La dernière est celle sur laquelle le diaphragme se referme :
 // il se centre sur son point focal (l'œil du lièvre).
 const count = (series) => Object.values(photos).filter((x) => x.series === series).length
 const cover = (photo, subjects) => ({ ...photo, title: photo.series, subjects, count: count(photo.series) })
@@ -134,11 +134,17 @@ export const flight = {
 
 export const lantern = p.lantern
 
+// Grille de l'archive. Sans la mésange ni la lanterne : elles ont leur propre scène juste
+// avant (Envol) et juste après (La lumière).
+// Répartie en 3 colonnes (paysage) ou 2 (portrait), une photo à tour de rôle. Pour que les
+// colonnes finissent ensemble, sans photo seule en bas : 10 photos, et les deux verticales
+// (plus de deux fois plus hautes) dans des colonnes différentes sur les deux grilles, hors
+// de la première en paysage (elle a déjà une photo de plus). Contrôle : qa/scenes.js → grid().
 export const archive = [
   p.squirrel, p.mantis, p.kingfisherFlight,
-  p.reflections, p.pump, p.foxCub,
-  p.tit, p.grebes, p.hare,
-  p.ladybird, p.lantern, p.kingfisherPerched,
+  p.reflections, p.foxCub, p.grebes,
+  p.ladybird, p.pump, p.hare,
+  p.kingfisherPerched,
 ]
 
 // Mur final : des rangées, comme des tirages accrochés. La lanterne garde sa place

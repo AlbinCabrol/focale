@@ -45,11 +45,13 @@ export default function Dive() {
     const state = { q: 0 }, look = { x: 0, y: 0 }
     // light : la photo sort de la pénombre en approchant. Le cadre, lui, reste opaque (fond
     // sombre) : une photo proche cache celles de derrière, jamais de transparence entre elles.
+    // C'est un voile posé dessus qui s'éclaircit, pas l'image qui devient opaque : Firefox ne
+    // recadre plus (object-fit) une image semi-transparente, elle débordait de son cadre.
     const show = (el, light, opacity, transform) => {
       const seen = light > 0.004 && opacity > 0.004
       el.style.visibility = seen ? 'visible' : 'hidden'
       if (!seen) return
-      el.firstElementChild.style.opacity = light
+      el.lastElementChild.style.opacity = 1 - light
       el.style.opacity = opacity
       el.style.transform = transform
     }
@@ -97,6 +99,7 @@ export default function Dive() {
         {/* pas de lazy : les photos sont toutes au centre de l'écran, cachées par le hero */}
         <div className="dive__photo dive__photo--last">
           <img className="dive__image" src={dive.last.src} alt={dive.last.alt} fetchPriority="low" decoding="async" style={{ objectPosition: dive.last.position }} />
+          <div className="dive__veil" />
         </div>
         {dive.photos.map((p, i) => (
           <div
@@ -104,6 +107,7 @@ export default function Dive() {
             style={{ aspectRatio: `${p.w} / ${p.h}`, zIndex: dive.photos.length - i }}
           >
             <img className="dive__image" src={p.src} alt={p.alt} fetchPriority="low" decoding="async" />
+            <div className="dive__veil" />
           </div>
         ))}
       </div>

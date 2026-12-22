@@ -22,6 +22,7 @@ Serveur de dev : `preview_start` avec le nom `focale` (`.claude/launch.json`), h
 - Chaque changement visuel se vérifie sur plusieurs formats : **1180×820 et 820×1180 (iPad)**, 1132×737 (écran d'Albin), 375×812 / 393×852 (téléphone).
 - Le panneau navigateur est souvent masqué → rAF gelé : faire tourner GSAP avec `run(ms)` de `qa/overlap-scan.js`, mesurer par script plutôt que par capture (moins de contexte consommé).
 - Une erreur console dans l'onglet peut dater d'un rechargement à chaud : revérifier dans un **onglet neuf**.
+- Tester aussi dans **Firefox** (vraie fenêtre) : certains défauts n'existent que là et n'apparaissent pas dans les captures internes du navigateur. Piège connu : une image recadrée (`object-fit: cover`) dont l'opacité est entre 0 et 1 **déborde de son cadre**, même dans un parent `overflow: hidden` → assombrir avec un voile posé dessus (`.dive__veil`), jamais avec l'opacité de l'image.
 
 ## Conventions de code
 - **Cible** : architecture orientée composants (un dossier par composant, JSX + CSS colocalisés), **CSS en BEM**, **tous les noms machines en anglais** (classes, ids, fichiers, variables, clés). Texte visible, aria/alt et commentaires restent en **français**.

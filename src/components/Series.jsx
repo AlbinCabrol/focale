@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { gsap, useGSAP, ScrollTrigger, MOTION } from '../lib/smooth'
 import { smallVH } from '../lib/viewport'
+import { curtainLift } from '../lib/curtain'
 import { series } from '../data/photos'
 
 // Scroll horizontal épinglé : chaque série défile avec un parallaxe interne.
@@ -100,12 +101,11 @@ export default function Series() {
       }
     }
 
-    // Rideau : la Traversée se soulève un peu plus vite que le défilement
-    // (y = −H·u², départ en douceur) → le centre de l'écran est découvert vers
-    // u ≈ 0,37 au lieu de 0,5, le texte apparaît plus tôt, toujours à moitié caché.
-    const curtain = document.querySelector('.dive')
-    const curtainStage = curtain?.querySelector('.dive__stage') // la scène collée : son bas est le bord du rideau
-    const lift = (u) => curtain && gsap.set(curtain, { y: -H() * u * u })
+    // Rideau : la scène de la Traversée (collée, posée au-dessus) se lève un peu plus vite
+    // que le défilement, départ en douceur (lib/curtain.js) → le centre de l'écran est
+    // découvert vers u ≈ 0,39 au lieu de 0,5 ; son bas est le bord du rideau.
+    const curtain = document.querySelector('.dive__stage')
+    const lift = (u) => curtain && gsap.set(curtain, { y: -H() * curtainLift(u) })
     // Avant chaque recalcul, la Traversée revient à sa place (ses propres
     // déclencheurs se mesurent sans ce décalage) ; il est réappliqué ensuite.
     const resetLift = () => curtain && gsap.set(curtain, { y: 0 })
@@ -190,7 +190,7 @@ export default function Series() {
     }))
     const revealIntro = () => {
       if (!curtain || introLines.every((l) => l.tw.isActive() || l.tw.progress() > 0)) return
-      const edge = curtainStage.getBoundingClientRect().bottom
+      const edge = curtain.getBoundingClientRect().bottom
       for (const l of introLines) {
         if (l.tw.progress() === 0 && !l.tw.isActive() && edge <= l.mask.getBoundingClientRect().top - 6) l.tw.play()
       }

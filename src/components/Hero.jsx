@@ -48,7 +48,7 @@ export default function Hero({ ready }) {
     }
     gsap.to(state, {
       u: 1, ease: 'none', onUpdate: render,
-      scrollTrigger: { trigger: el.parentElement, start: 'top top', end: () => '+=' + smallVH(), scrub: 0.4 },
+      scrollTrigger: { trigger: el.parentElement, start: 'top top', end: () => '+=' + smallVH(), scrub: true },
     })
   }, { scope: root })
 

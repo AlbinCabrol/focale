@@ -1,13 +1,16 @@
 // ─────────────────────────────────────────────────────────────
-//  Traversée (Dive) et mur final (Lantern) — outil de QA (dev uniquement)
+//  Traversée (Dive), Bestiaire, mur final et clôture (Lantern) — outil de QA (dev uniquement)
 //
 //    const S = await import('/qa/scenes.js')
 //    await S.check()    // couverture de l'écran, mur rangé, continuité des mouvements
+//    await S.reading()  // Bestiaire : défilement pendant lequel chaque espèce est entièrement lisible
 //    await S.fps()      // fluidité réelle (panneau VISIBLE) : durée des images pendant un défilement
 //
-//  - rideau    : quand les Séries s'épinglent, la dernière photo couvre tout l'écran
+//  - rideau    : quand les Séries s'épinglent, la dernière photo couvre tout l'écran ; puis son
+//                bord accélère sans à-coup (px de scroll par px de scroll)
 //  - relais    : la lanterne du recul tombe pile à sa place dans le mur (écart en px)
 //  - mur       : toutes les photos entières, entre le menu et le HUD, sans se toucher
+//  - clôture   : à la fin de la page, lanterne et « Focale » entières, sans se toucher
 //  - à-coups   : plus grand changement de vitesse entre deux pas de scroll (en % de taille)
 // ─────────────────────────────────────────────────────────────
 import { run } from './overlap-scan.js'
@@ -37,12 +40,23 @@ export async function check() {
   const series = ScrollTrigger.getById('series')
   const last = $('.dive__photo--last'), plane = $('.lantern__plane')
   const wall = ScrollTrigger.getAll().find((s) => s.trigger === $('.lantern'))
+  const wallY = wall.start + (wall.end - wall.start) * (5.1 / 8.3) // SCENE / (SCENE + CLOSING), Lantern.jsx
 
   go(series.start)
   const cover = last.getBoundingClientRect()
-  const aCoups = { traversee: jerk(last, H * 1.2, series.start + H * 0.9), recul: jerk(plane, wall.start + (wall.end - wall.start) * 0.4, wall.end) }
+  // Bord du rideau : vitesse à chaque pas, et plus grand saut de vitesse
+  const curtain = $('.dive__stage'), speeds = []
+  let edge = null
+  for (let y = series.start - 24; y < series.start + H * 0.6; y += 4) {
+    go(y)
+    const b = curtain.getBoundingClientRect().bottom
+    if (edge !== null) speeds.push((edge - b) / 4)
+    edge = b
+  }
+  const curtainJump = Math.max(...speeds.slice(1).map((v, i) => Math.abs(v - speeds[i])))
+  const aCoups = { traversee: jerk(last, H * 1.2, series.start + H * 0.9), recul: jerk(plane, wall.start + (wallY - wall.start) * 0.65, wallY), cloture: jerk(plane, wallY, wall.end) }
 
-  go(wall.end)
+  go(wallY)
   const p = plane.getBoundingClientRect()
   const tiles = [...document.querySelectorAll('.lantern__tile')].map((t) => t.getBoundingClientRect())
   const all = [p, ...tiles]
@@ -52,22 +66,64 @@ export async function check() {
     if (a.left < b.right + 3 && b.left < a.right + 3 && a.top < b.bottom + 3 && b.top < a.bottom + 3) touching++
   }))
   const nav = $('.nav-logo').getBoundingClientRect(), hud = $('.hud').getBoundingClientRect()
+  const lit = tiles.length && [...document.querySelectorAll('.lantern__tile')].every((t) => +t.style.opacity === 1)
+
+  // Clôture : boîte de l'hexagone (dans le repère de la photo) ramenée à l'écran
+  go(wall.end)
+  const q = plane.getBoundingClientRect(), scale = q.width / plane.offsetWidth
+  const pts = plane.style.clipPath.match(/[-\d.]+px/g).map(parseFloat)
+  const xs = pts.filter((_, i) => i % 2 === 0), ys = pts.filter((_, i) => i % 2)
+  const hex = { left: q.left + Math.min(...xs) * scale, right: q.left + Math.max(...xs) * scale, top: q.top + Math.min(...ys) * scale, bottom: q.top + Math.max(...ys) * scale }
+  const letters = [...document.querySelectorAll('.lantern__letter')].map((l) => l.getBoundingClientRect())
+  const wordBox = $('.lantern__word').getBoundingClientRect()
+
   const res = {
     format: `${W}x${H}`,
     rideauCouvre: cover.left <= 0 && cover.top <= 0 && cover.right >= W && cover.bottom >= H,
+    rideauSaut: round(curtainJump, 3),
     relaisLanterne: round(Math.max(Math.abs(p.top - row[0].top), Math.abs(p.height - row[0].height)), 2),
     mur: {
       photos: all.length, seTouchent: touching,
       sousLeMenu: round(Math.min(...all.map((r) => r.top)) - nav.bottom),
       surLeHud: round(hud.top - Math.max(...all.map((r) => r.bottom))),
       margeCote: round(Math.min(...all.map((r) => Math.min(r.left, W - r.right)))),
-      eclairees: [...document.querySelectorAll('.lantern__tile')].every((t) => +t.style.opacity === 1),
+      eclairees: lit,
+    },
+    cloture: {
+      finDePage: round(document.documentElement.scrollHeight - H - wall.end),
+      hexagone: Object.values(hex).map((v) => round(v, 0)),
+      sousLeMenu: round(hex.top - nav.bottom), surLeMot: round(wordBox.top - hex.bottom),
+      photoCouvreHexagone: q.left <= hex.left + 1 && q.right >= hex.right - 1 && q.top <= hex.top + 1 && q.bottom >= hex.bottom - 1,
+      motDansLEcran: Math.min(...letters.map((r) => r.left)) >= 0 && Math.max(...letters.map((r) => r.right)) <= W,
+      lettresPosees: [...document.querySelectorAll('.lantern__letter')].every((l) => new DOMMatrix(getComputedStyle(l).transform).f === 0),
     },
     aCoups,
     debordement: document.documentElement.scrollWidth > innerWidth,
   }
   go(0)
   return res
+}
+
+// Bestiaire : pour chaque espèce, longueur de défilement (px, et en hauteurs d'écran) où le
+// nom, la légende et la photo sont entièrement visibles EN MÊME TEMPS
+export async function reading({ step = 6 } = {}) {
+  await run(500)
+  const body = $('.bestiary__body'), H = innerHeight
+  const rows = [...document.querySelectorAll('.bestiary__row')], layers = [...document.querySelectorAll('.bestiary__layer')]
+  const top = body.getBoundingClientRect().top + scrollY
+  const seen = rows.map(() => 0)
+  for (let y = top - H * 0.8; y <= top + body.offsetHeight - H; y += step) {
+    go(y)
+    rows.forEach((row, i) => {
+      const name = +getComputedStyle(row.querySelector('.bestiary__name')).opacity
+      const note = +getComputedStyle(row.querySelector('.bestiary__note')).opacity
+      const open = (l) => { const c = getComputedStyle(l).clipPath; return c === 'none' || parseFloat(c.slice(6)) < 1 }
+      const photo = open(layers[i]) && (i === layers.length - 1 || parseFloat(getComputedStyle(layers[i + 1]).clipPath.slice(6)) > 99)
+      if (name > 0.97 && note > 0.97 && photo) seen[i] += step
+    })
+  }
+  go(0)
+  return { format: `${document.documentElement.clientWidth}x${H}`, px: seen, ecrans: seen.map((s) => round(s / H, 2)) }
 }
 
 // Défilement continu à vitesse constante, une mesure par image affichée

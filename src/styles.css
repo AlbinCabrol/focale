@@ -216,7 +216,7 @@ em, .it { font-family: var(--serif); font-style: italic; font-weight: 400; }
 
 /* ───────────── Séries ───────────── */
 /* Les Séries sont glissées sous la fin de la Traversée (voir Series.jsx) */
-.series-wrap { position: relative; z-index: 1; margin-top: calc(-1 * var(--svh)); }
+.series-wrap { position: relative; z-index: 1; margin-top: calc(-2 * var(--svh)); } /* 1 : épinglées sous elle ; 1 : la durée du rideau */
 /* hauteur = GRANDE fenêtre : la section épinglée couvre aussi la bande sous la barre
    de Safari ; la piste (.sr-track) reste dans la petite fenêtre */
 .series { position: relative; height: var(--lvh); overflow: hidden; } /* fond transparent : « Faire le point » apparaît autour du diaphragme */

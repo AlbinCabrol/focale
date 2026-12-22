@@ -35,18 +35,19 @@ Serveur de dev : `preview_start` avec le nom `focale` (`.claude/launch.json`), h
 - Nouvelles sections : `src/components/<Nom>/<Nom>.jsx + .css`, BEM (`Dive`, `Bestiary`, `Flight`, `Lantern` suivent déjà la cible). Scènes collées en CSS (`position: sticky` sur un élément `data-sticky`, reconnu par `overlap-scan.js`) plutôt qu'un pin ScrollTrigger : rien à recalculer, pas d'ordre de refresh.
 
 ## Ordre des sections
-Hero → Traversée (sans numéro) → (01) Séries → (02) Faire le point → (03) Bestiaire → (04) Envol → (05) Archive → (06) La lumière, qui finit la page sur le mur de photos.
+Hero → Traversée (sans numéro) → (01) Séries → (02) Faire le point → (03) Bestiaire → (04) Envol → (05) Archive → (06) La lumière : mur de photos, puis clôture (la lanterne seule et « Focale »).
 - **Hero + Traversée** (`Dive`) : `.dive` commence SOUS `.hero-wrap` (marge négative) ; le hero, collé, zoome puis s'efface dessus. Vraie perspective : taille = 1 / distance, seule la caméra avance (`camera(q)`). Les cadres sont opaques, c'est l'image dedans qui sort de l'ombre (sinon les photos se voient les unes à travers les autres). `id="top"` est sur l'enveloppe, pas sur la section collée.
-- **Bestiaire** : UNE seule timeline scrubbée pour toute la liste (un déclencheur par ligne se disputait la teinte et les images lors d'un saut). Un élément sticky avec marge négative déborde de sa section → rails `position: absolute; inset: 0`.
+- **Bestiaire** : UNE scène collée, UNE timeline pour toute la liste (un déclencheur par ligne se disputait la teinte et les images lors d'un saut). La liste ne suit pas le défilement : `listAt()` la fait avancer d'un nom à l'autre, avec un **temps de lecture** pour chaque espèce (`STEP`, `READ` ; `STEP` et `READ` sont repris dans le CSS). Albin trouvait le défilé 1:1 trop rapide : ne pas descendre sous ~0,5 écran de lecture (`scenes.js` → `reading()`).
 - **Envol** : `render(p)` calcule tout ; oiseau détouré + fond sans oiseau générés par `tools/cutout.mjs`. La photo d'origine prend le relais à la fin.
-- **La lumière** : trois tirages superposés (sombre, halo, entier), seule l'opacité change ; puis zoom arrière autour d'un point fixe commun à la lanterne et au mur (`wallLayout.js` place les rangées de `wall`, photos.js).
+- **La lumière** : trois tirages superposés (sombre, halo, entier), seule l'opacité change ; puis zoom arrière autour d'un point fixe commun à la lanterne et au mur (`wallLayout.js` place les rangées de `wall`, photos.js). **Clôture** (`CLOSING`) : les photos s'éteignent, un hexagone se referme sur la lanterne, « Focale » remonte à la place exacte du hero. Demandée par Albin (fin trop brusque sans elle).
 
 ## Séquence centrale (fragile, très travaillée)
 Traversée → Séries → « Faire le point », **sans aucun arrêt de mouvement** :
-1. **Rideau** : `.series-wrap` est posée SOUS la fin de la Traversée (marge négative, z-index inférieur) ; sa dernière photo, plein écran, se lève (un peu plus vite que le scroll) et découvre les Séries, déjà épinglées. Chaque ligne du titre « Cinq regards, un monde. » ne s'anime qu'une fois **entièrement découverte**.
+1. **Rideau** : `.series-wrap` est posée SOUS la fin de la Traversée (marge négative, z-index inférieur) ; sa dernière photo, plein écran, se lève et découvre les Séries, déjà épinglées. Mouvement : `src/lib/curtain.js`, départ à vitesse nulle puis un peu plus vite que le scroll ; la scène reste collée, seul ce calcul la déplace. Chaque ligne du titre « Cinq regards, un monde. » ne s'anime qu'une fois **entièrement découverte**.
 2. **Horizontal** : vitesse continue 0 → 1 → 0 px par px de scroll (glissements d'entrée/sortie proportionnés à la LARGEUR de l'écran).
 3. **Diaphragme** : hexagone qui se referme sur la dernière photo, une fois celle-ci entière (plus tôt sur desktop/souris qu'en tactile). « Faire le point » est posée SOUS les Séries et épinglée dès le début du diaphragme.
 Pièges connus :
+- Traversée et hero en `scrub: true` : avec un lissage, le rideau partait avant que la photo remplisse l'écran (« coupée d'un coup »).
 - Un déclencheur `top+=X` sur l'élément épinglé lui-même est repoussé de toute la durée du pin → positions absolues calées sur `pin.start`.
 - GSAP écrase la propriété CSS `translate` → centrer sans `translate` les éléments animés.
 - Pas de `loading="lazy"` sur les cartes des Séries (elles arrivent par le côté).
@@ -57,7 +58,7 @@ Dans la console du site local : `const m = await import('/qa/xxx.js')`
 - `overlap-scan.js` → `scan()` : chevauchements texte/texte, texte/ligne, texte/UI fixe, texte coupé. **Objectif : 0 sur tous les formats.**
 - `series-timing.js` → `timing()` : rythme de la séquence Séries (rideau, diaphragme, vitesse, relais).
 - `intro-reveal.js` → `check()` : lignes du titre des Séries jouées seulement une fois découvertes.
-- `scenes.js` → `check()` : Traversée et mur final (couverture de l'écran, mur rangé, à-coups) ; `fps()` : fluidité réelle, panneau visible.
+- `scenes.js` → `check()` : Traversée, mur final et clôture (couverture de l'écran, départ du rideau, mur rangé, à-coups) ; `reading()` : temps de lecture de chaque espèce ; `fps()` : fluidité réelle, panneau visible.
 - `lightbox.js` → `check()` : 9 scénarios de la visionneuse, tous `ok: true`.
 - Autres scripts ajoutés par les agents : voir l'en-tête de chaque fichier.
 

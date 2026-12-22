@@ -1,14 +1,16 @@
 /* ───────────── Traversée ───────────── */
 /* Commence SOUS le hero (une fenêtre + une hauteur de défilement, cf. .hero-wrap) : on la
    découvre à travers lui. Rideau : au-dessus des Séries, glissées dessous. Fond transparent :
-   c'est la scène collée, seule, qui les cache et les découvre en se levant. */
+   c'est la scène collée, seule, qui les cache et les découvre en se levant. Elle reste
+   collée pendant tout le rideau (dernière hauteur d'écran, au-dessus des Séries épinglées) :
+   son mouvement vient uniquement de curtainLift, donc démarre en douceur. */
 .dive {
   position: relative; z-index: 2;
-  height: calc(var(--lvh) + 5 * var(--svh));
+  height: calc(var(--lvh) + 6 * var(--svh)); pointer-events: none;
   margin-top: calc(-1 * (var(--lvh) + var(--svh)));
 }
-/* margin-bottom : la scène reste collée jusqu'à l'instant exact où les Séries s'épinglent
-   (iPhone : elle est plus haute qu'elles de la bande sous la barre de Safari) */
+/* margin-bottom : la scène se décolle exactement à la fin du rideau (iPhone : elle est plus
+   haute que la petite fenêtre, de la bande sous la barre de Safari) */
 .dive__stage { position: sticky; top: 0; height: var(--lvh); margin-bottom: calc(-1 * var(--under)); overflow: hidden; background: var(--bg); }
 
 .dive__photo {
@@ -25,7 +27,7 @@
   .dive__photo--last { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dive { height: var(--lvh); margin-top: 0; }
+  .dive { height: calc(var(--lvh) + var(--svh)); margin-top: 0; }
   .dive__photo { display: none; }
   .dive__photo--last { display: block; visibility: visible; }
 }

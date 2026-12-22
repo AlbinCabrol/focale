@@ -1,5 +1,5 @@
 /* ───────────── La lumière ───────────── */
-.lantern { position: relative; height: calc(var(--lvh) + 4.4 * var(--svh)); background: #050506; }
+.lantern { position: relative; height: calc(var(--lvh) + 7.6 * var(--svh)); background: #050506; }
 .lantern__stage {
   /* --media-h : hauteur occupée par la photo ; --crop-x : quelle partie garder quand
      la photo est plus large que l'écran (0 = gauche, 1 = droite). */
@@ -47,6 +47,28 @@
 .lantern__key { color: var(--accent); }
 .lantern__caption { position: absolute; right: var(--pad-x); bottom: calc(var(--under) + var(--pad-b) + var(--pad) + 50px); text-align: right; }
 
+/* ── Clôture ── */
+/* Flamme : la lueur respire toute seule, une fois la lanterne restée seule (opacité, GPU) */
+.lantern__flame {
+  position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(circle at var(--lamp-x) 34%, rgba(255, 170, 60, 0.34), rgba(255, 140, 40, 0.1) 14%, transparent 26%);
+}
+.lantern__stage.is-closing .lantern__flame { animation: flame 5.2s ease-in-out infinite; }
+@keyframes flame { 0%, 100% { opacity: 0; } 22% { opacity: 0.7; } 34% { opacity: 0.45; } 58% { opacity: 1; } 76% { opacity: 0.55; } }
+
+/* « Focale » : même mot, même place, même taille que dans le hero (.hero-title) */
+.lantern__word {
+  position: absolute; left: var(--pad-x); right: var(--pad-x); bottom: calc(var(--under) + var(--pad-b) + 22px);
+  display: flex; justify-content: space-between; visibility: hidden;
+  font-family: var(--serif); font-size: 27vw; line-height: 0.8; letter-spacing: -0.04em;
+}
+/* masque : seul le bas coupe (cf. .hero-char-wrap) */
+.lantern__mask { display: inline-block; padding: 0.06em 0.02em 0; clip-path: inset(-0.5em -0.5em 0 -0.5em); }
+.lantern__letter { display: inline-block; will-change: transform; }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .lantern__word { font-size: min(27vw, 48svh); }
+}
 @media (orientation: portrait) {
   /* photo en haut, centrée sur la lanterne ; titre dessous, dans le noir */
   .lantern__stage { --media-h: calc(var(--lvh) * 0.76); --crop-x: 0.97; }
@@ -57,4 +79,5 @@
 @media (prefers-reduced-motion: reduce) {
   .lantern { height: var(--lvh); }
   .lantern__title, .lantern__label, .lantern__caption { visibility: hidden; }
+  .lantern__flame { display: none; }
 }

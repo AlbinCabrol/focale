@@ -49,7 +49,7 @@ export async function band({ small = Math.round(innerHeight * 0.89), legacy = fa
   if (small > L - 4) throw new Error(`petite fenêtre (${small}) ≥ fenêtre (${L}) : aucune bande à vérifier`)
   const css = document.createElement('style')
   css.textContent = `:root { --svh: ${small}px !important; --lvh: ${L}px !important; }` + (legacy
-    ? `.series, .focus { height: ${small}px !important; } .series-wrap { margin-top: -${small}px !important; } .focus-wrap { margin-top: -${2 * small}px !important; }`
+    ? `.series, .focus { height: ${small}px !important; } .series-wrap { margin-top: -${2 * small}px !important; } .focus-wrap { margin-top: -${2 * small}px !important; }`
     : '')
   document.head.appendChild(css)
   try {

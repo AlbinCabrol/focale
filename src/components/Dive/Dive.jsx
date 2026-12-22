@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { gsap, useGSAP, isTouch, reduceMotion } from '../../lib/smooth'
 import { smallVH } from '../../lib/viewport'
 import { smoothstep, lerp } from '../../lib/math'
+import { curtainLift } from '../../lib/curtain'
 import { dive } from '../../data/photos'
 import './Dive.css'
 
@@ -12,6 +13,8 @@ import './Dive.css'
 // Vraie perspective : chaque photo a une profondeur fixe, seule la « caméra » avance.
 // Taille à l'écran = 1 / distance ; la caméra ralentit en continu, sans jamais
 // s'arrêter avant la fin du rideau. Que du transform et de l'opacité.
+// Pas de lissage (scrub: true) : le rideau suit le défilement à la lettre, un retard ici
+// le ferait partir alors que la photo n'a pas encore rempli l'écran (photo « coupée »).
 const TRAVEL = 9 // distance parcourue ; 1 = distance où une photo est à sa taille naturelle
 const camera = (q) => TRAVEL * (2 * q - q * q)
 
@@ -27,14 +30,14 @@ export default function Dive() {
 
     let m
     const measure = () => {
-      const W = stage.clientWidth, H = smallVH(), length = section.offsetHeight
+      const W = stage.clientWidth, H = smallVH(), length = section.offsetHeight - H // jusqu'à la fin du rideau
       const first = H / length // le hero s'est effacé
       const full = 1 - H / length // la dernière photo remplit l'écran, le rideau se lève
       const portrait = H > W
       m = {
-        W, H,
+        W, H, full,
         depth: items.map((_, i) => 1 + camera(lerp(first + 0.035, full - 0.15, i / (items.length - 1)))),
-        lastDepth: 1 + camera(full),
+        lastDepth: 1 + camera(full - 0.025), // un peu avant : l'écran est couvert quand le rideau part
         spread: portrait ? [0.74, 1.25] : [1, 1], // écran debout : on s'écarte plus en hauteur qu'en largeur
       }
     }
@@ -61,15 +64,18 @@ export default function Dive() {
           `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) translate(-50%, -50%) scale(${s.toFixed(4)})`)
       })
       const s = 1 / (m.lastDepth - at)
-      show(last, smoothstep(0.12, 0.5, s), 1, `scale(${s.toFixed(4)})`)
+      // Pendant le rideau, l'image monte moins vite que son bord : elle est découpée en
+      // douceur au lieu de partir d'un bloc
+      const held = 0.35 * curtainLift(Math.max(0, (state.q - m.full) / (1 - m.full))) * m.H
+      show(last, smoothstep(0.12, 0.5, s), 1, `translate3d(0, ${held.toFixed(2)}px, 0) scale(${s.toFixed(4)})`)
     }
 
     measure(); render()
     const tween = gsap.to(state, {
       q: 1, ease: 'none', onUpdate: render,
       scrollTrigger: {
-        // du haut de page à la fin du rideau (une hauteur d'écran après la fin de la section)
-        trigger: section, start: 'top top', end: () => '+=' + section.offsetHeight, scrub: 0.4,
+        // du haut de page à la fin du rideau
+        trigger: section, start: 'top top', end: () => '+=' + (section.offsetHeight - smallVH()), scrub: true,
         onRefresh: () => { measure(); render() },
       },
     })
